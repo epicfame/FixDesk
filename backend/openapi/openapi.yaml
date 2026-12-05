@@ -1,0 +1,1373 @@
+openapi: 3.0.3
+info:
+  title: FixDesk API
+  version: 1.0.0
+  description: |
+    REST API for **FixDesk** — an internal IT helpdesk & SLA tracker for Lumen Electronics (a fictional company).
+
+    ## How to use this Swagger UI
+    1. Open `POST /auth/login`, click **Try it out** and use one of the seed accounts (password for all: `Password123!`):
+       - `admin@fixdesk.test` (ADMIN)
+       - `ben@fixdesk.test` (AGENT)
+       - `emily@fixdesk.test` (REQUESTER)
+    2. Copy the `accessToken` from the response.
+    3. Click **Authorize** (top right) and paste the token (without the word `Bearer`).
+
+    ## Conventions
+    - Base URL: `/api/v1`
+    - Every successful response is wrapped in `{ "data": ... }`. Paginated lists also include `{ "meta": {...} }`.
+    - Every error uses the `ErrorResponse` shape: `{ "error": { "code", "message", "details?" } }`.
+    - Dates are ISO 8601 UTC, e.g. `2026-12-05T08:30:00.000Z`. **Convert to the user's local time in the frontend.**
+    - IDs are CUIDs (strings).
+    - Access tokens are valid for **15 minutes** (`expiresIn` is in seconds). When expired, the API returns
+      `401` with `error.code = "TOKEN_EXPIRED"` → call `POST /auth/refresh`.
+
+    ## Roles
+    | Role | Permissions |
+    |------|-------------|
+    | `REQUESTER` | Employee. Creates & views their own tickets, public comments, rating. |
+    | `AGENT` | IT staff. Sees all tickets, changes status/priority, assigns, internal notes. |
+    | `ADMIN` | Everything an AGENT can do + manage users & categories + delete tickets. |
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local
+tags:
+  - name: Auth
+    description: Authentication & the signed-in user's profile
+  - name: Tickets
+    description: Helpdesk tickets (the core of the app)
+  - name: Comments
+    description: Conversation inside a ticket
+  - name: Attachments
+    description: Ticket file attachments (PNG/JPG/WEBP/PDF, max 5 MB)
+  - name: Categories
+    description: Ticket category master data
+  - name: Users
+    description: User management (ADMIN)
+  - name: Dashboard
+    description: Statistics for the dashboard page
+  - name: Notifications
+    description: In-app notifications
+  - name: Meta
+    description: Reference data (enums, SLA, upload rules)
+
+security:
+  - bearerAuth: []
+
+paths:
+  # =========================================================== AUTH
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register an employee account (role is always REQUESTER)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "201":
+          description: Registered & signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in with email & password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+            examples:
+              admin: { summary: ADMIN, value: { email: admin@fixdesk.test, password: Password123! } }
+              agent: { summary: AGENT, value: { email: ben@fixdesk.test, password: Password123! } }
+              requester: { summary: REQUESTER, value: { email: emily@fixdesk.test, password: Password123! } }
+              inactive: { summary: Deactivated account (403), value: { email: jake@fixdesk.test, password: Password123! } }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401":
+          description: Wrong email or password (`INVALID_CREDENTIALS`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+              example: { error: { code: INVALID_CREDENTIALS, message: Incorrect email or password } }
+        "403":
+          description: Account deactivated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Exchange a refresh token for a new token pair (rotation)
+      description: |
+        Refresh tokens are **single-use**. Once used, the old token is revoked and you MUST store the
+        new `refreshToken` from the response. If several parallel requests get `TOKEN_EXPIRED`,
+        make sure the frontend calls refresh **only once** (queue the other requests).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshRequest" }
+      responses:
+        "200":
+          description: New tokens
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Sign out (revokes the refresh token)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshRequest" }
+      responses:
+        "204": { description: Signed out }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Signed-in user's profile
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    patch:
+      tags: [Auth]
+      summary: Update your own profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateMeRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/change-password:
+    post:
+      tags: [Auth]
+      summary: Change password (signs you out of every device)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
+      responses:
+        "204": { description: Password changed. All refresh tokens are revoked → send the user back to login. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # =========================================================== TICKETS
+  /tickets:
+    get:
+      tags: [Tickets]
+      summary: List tickets (pagination, search, filters, sort)
+      description: |
+        - REQUESTERs only get their own tickets (the `requesterId` filter is ignored).
+        - `status` & `priority` accept multiple comma-separated values, e.g. `status=OPEN,IN_PROGRESS`.
+        - `assigneeId` accepts a user ID, `me`, or `unassigned`.
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - { name: search, in: query, schema: { type: string, maxLength: 100 }, description: Searches code, title and description }
+        - { name: status, in: query, schema: { type: string, example: "OPEN,IN_PROGRESS" }, description: "One or more TicketStatus values, comma-separated" }
+        - { name: priority, in: query, schema: { type: string, example: "HIGH,URGENT" }, description: "One or more TicketPriority values, comma-separated" }
+        - { name: categoryId, in: query, schema: { type: string } }
+        - { name: assigneeId, in: query, schema: { type: string, example: me }, description: "User ID | `me` | `unassigned`" }
+        - { name: requesterId, in: query, schema: { type: string }, description: AGENT/ADMIN only }
+        - { name: overdue, in: query, schema: { type: string, enum: ["true", "false"] }, description: "`true` = active tickets past their SLA" }
+        - { name: dateFrom, in: query, schema: { type: string, format: date, example: "2026-11-01" }, description: Created-at filter (inclusive) }
+        - { name: dateTo, in: query, schema: { type: string, format: date, example: "2026-11-30" } }
+        - { name: sortBy, in: query, schema: { type: string, enum: [createdAt, updatedAt, dueAt, priority, code, title], default: createdAt } }
+        - $ref: "#/components/parameters/SortOrder"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/TicketListItem" }
+                  meta: { $ref: "#/components/schemas/PaginationMeta" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Tickets]
+      summary: Create a ticket
+      description: |
+        `code` (e.g. `FXD-2612-0007`) and `dueAt` (SLA deadline) are generated by the server.
+        Every AGENT/ADMIN receives a `TICKET_CREATED` notification.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateTicketRequest" }
+      responses:
+        "201":
+          description: Ticket created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketDetailResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /tickets/export:
+    get:
+      tags: [Tickets]
+      summary: Export tickets to CSV (same filters as GET /tickets, no pagination, max 5000 rows)
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: priority, in: query, schema: { type: string } }
+        - { name: categoryId, in: query, schema: { type: string } }
+        - { name: assigneeId, in: query, schema: { type: string } }
+        - { name: overdue, in: query, schema: { type: string, enum: ["true", "false"] } }
+        - { name: dateFrom, in: query, schema: { type: string, format: date } }
+        - { name: dateTo, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: CSV file (the `Content-Disposition` header contains the file name)
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /tickets/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdPath"
+    get:
+      tags: [Tickets]
+      summary: Ticket detail
+      description: |
+        The response includes `permissions` and `allowedTransitions`, computed by the server
+        from the viewer's role and the ticket status. **Use them to show/hide buttons** in the UI.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketDetailResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Tickets]
+      summary: Edit a ticket (title, description, category, priority)
+      description: |
+        - REQUESTER: only their own ticket & only while it is `OPEN`; cannot change priority.
+        - AGENT/ADMIN: until the ticket is `CLOSED`/`CANCELLED`. Changing the priority recalculates `dueAt`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateTicketRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketDetailResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Tickets]
+      summary: Permanently delete a ticket (ADMIN)
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /tickets/{id}/status:
+    parameters:
+      - $ref: "#/components/parameters/IdPath"
+    patch:
+      tags: [Tickets]
+      summary: Change ticket status (state machine)
+      description: |
+        Allowed status flow:
+
+        ```
+        OPEN ──► IN_PROGRESS ──► WAITING ──► IN_PROGRESS
+          │            │            │
+          ▼            ▼            ▼
+        CANCELLED   RESOLVED ◄──────┘
+                       │  ▲
+                       ▼  │ (reopen → IN_PROGRESS)
+                     CLOSED
+        ```
+
+        - A REQUESTER (owner) may only do: `OPEN → CANCELLED`, `RESOLVED → CLOSED`, `RESOLVED → IN_PROGRESS` (reopen).
+        - `note` is **required** (min 5 characters) for `WAITING`, `RESOLVED`, `CANCELLED`.
+        - An AGENT moving an unassigned ticket to `IN_PROGRESS` automatically becomes the assignee.
+        - Invalid transition → `422 INVALID_STATUS_TRANSITION`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangeStatusRequest" }
+            examples:
+              start: { summary: Start working, value: { status: IN_PROGRESS } }
+              waiting: { summary: Waiting on the user, value: { status: WAITING, note: "Waiting for the user to send a screenshot of the error" } }
+              resolve: { summary: Resolved, value: { status: RESOLVED, note: "Updated the GPU driver, the monitor is detected again" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketDetailResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422":
+          description: Status transition not allowed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+              example:
+                error:
+                  code: INVALID_STATUS_TRANSITION
+                  message: "Can't change status from CLOSED to IN_PROGRESS. Allowed: none"
+
+  /tickets/{id}/assign:
+    parameters:
+      - $ref: "#/components/parameters/IdPath"
+    patch:
+      tags: [Tickets]
+      summary: Assign / unassign a ticket to an agent (AGENT/ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketDetailResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /tickets/{id}/rating:
+    parameters:
+      - $ref: "#/components/parameters/IdPath"
+    post:
+      tags: [Tickets]
+      summary: Rate satisfaction (requester, once, after RESOLVED/CLOSED)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RatingRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketDetailResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /tickets/{id}/activities:
+    parameters:
+      - $ref: "#/components/parameters/IdPath"
+    get:
+      tags: [Tickets]
+      summary: Ticket activity history (timeline, newest first)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Activity" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # =========================================================== COMMENTS
+  /tickets/{id}/comments:
+    parameters:
+      - $ref: "#/components/parameters/IdPath"
+    get:
+      tags: [Comments]
+      summary: List comments (oldest → newest). REQUESTERs don't see internal notes.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Comment" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Comments]
+      summary: Add a comment / internal note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateCommentRequest" }
+      responses:
+        "201":
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Comment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # =========================================================== ATTACHMENTS
+  /tickets/{id}/attachments:
+    parameters:
+      - $ref: "#/components/parameters/IdPath"
+    get:
+      tags: [Attachments]
+      summary: List ticket attachments
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Attachment" }
+    post:
+      tags: [Attachments]
+      summary: Upload an attachment (multipart/form-data, field `file`)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PNG, JPG, WEBP or PDF. Max 5 MB.
+      responses:
+        "201":
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Attachment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413":
+          description: File is larger than 5 MB
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "415":
+          description: Unsupported file type
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /attachments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdPath"
+    delete:
+      tags: [Attachments]
+      summary: Delete an attachment (uploader or ADMIN)
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # =========================================================== CATEGORIES
+  /categories:
+    get:
+      tags: [Categories]
+      summary: List categories (active only by default)
+      parameters:
+        - { name: includeInactive, in: query, schema: { type: string, enum: ["true", "false"] }, description: Only honored for ADMIN }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/CategoryWithCount" }
+    post:
+      tags: [Categories]
+      summary: Create a category (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoryRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Category" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /categories/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdPath"
+    patch:
+      tags: [Categories]
+      summary: Update a category (ADMIN) — all fields optional
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoryRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Category" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Categories]
+      summary: Delete a category (ADMIN). Fails with 409 if tickets still use it → deactivate instead.
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # =========================================================== USERS
+  /users:
+    get:
+      tags: [Users]
+      summary: List users (ADMIN)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - { name: search, in: query, schema: { type: string }, description: Searches name, email, department }
+        - { name: role, in: query, schema: { $ref: "#/components/schemas/Role" } }
+        - { name: isActive, in: query, schema: { type: string, enum: ["true", "false"] } }
+        - { name: sortBy, in: query, schema: { type: string, enum: [name, email, createdAt, lastLoginAt], default: createdAt } }
+        - $ref: "#/components/parameters/SortOrder"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/User" }
+                  meta: { $ref: "#/components/schemas/PaginationMeta" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Users]
+      summary: Create a user (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateUserRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /users/agents:
+    get:
+      tags: [Users]
+      summary: Active agents + active ticket count (for the assign dropdown) — AGENT/ADMIN
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/AgentOption" }
+
+  /users/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdPath"
+    get:
+      tags: [Users]
+      summary: User detail (ADMIN)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/UserWithStats" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Users]
+      summary: Update a user / change role / activate-deactivate (ADMIN)
+      description: Deactivating a user revokes all of their refresh tokens. Admins can't deactivate or downgrade themselves.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateUserRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # =========================================================== DASHBOARD
+  /dashboard/summary:
+    get:
+      tags: [Dashboard]
+      summary: Summary numbers (KPI cards)
+      parameters:
+        - $ref: "#/components/parameters/Scope"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/DashboardSummary" }
+
+  /dashboard/trend:
+    get:
+      tags: [Dashboard]
+      summary: Tickets created vs resolved per day
+      parameters:
+        - $ref: "#/components/parameters/Scope"
+        - { name: days, in: query, schema: { type: integer, minimum: 7, maximum: 90, default: 14 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/TrendPoint" }
+
+  /dashboard/by-category:
+    get:
+      tags: [Dashboard]
+      summary: Ticket count per category (most first)
+      parameters:
+        - $ref: "#/components/parameters/Scope"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/CategoryStat" }
+
+  /dashboard/by-priority:
+    get:
+      tags: [Dashboard]
+      summary: ACTIVE ticket count per priority
+      parameters:
+        - $ref: "#/components/parameters/Scope"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/PriorityStat" }
+
+  /dashboard/agent-performance:
+    get:
+      tags: [Dashboard]
+      summary: Performance per agent (AGENT/ADMIN)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/AgentPerformance" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # =========================================================== NOTIFICATIONS
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Signed-in user's notifications (newest first)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - { name: unreadOnly, in: query, schema: { type: string, enum: ["true", "false"] } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Notification" }
+                  meta: { $ref: "#/components/schemas/PaginationMeta" }
+
+  /notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Unread notification count (for the bell badge — poll every 30 seconds)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      count: { type: integer, example: 4 }
+
+  /notifications/{id}/read:
+    parameters:
+      - $ref: "#/components/parameters/IdPath"
+    patch:
+      tags: [Notifications]
+      summary: Mark one notification as read
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Notification" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /notifications/read-all:
+    patch:
+      tags: [Notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      updated: { type: integer, example: 7 }
+
+  # =========================================================== META
+  /meta/enums:
+    get:
+      tags: [Meta]
+      summary: Enums, status flow, SLA and upload rules
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      roles: { type: array, items: { $ref: "#/components/schemas/Role" } }
+                      ticketStatuses: { type: array, items: { $ref: "#/components/schemas/TicketStatus" } }
+                      ticketPriorities: { type: array, items: { $ref: "#/components/schemas/TicketPriority" } }
+                      statusTransitions:
+                        type: object
+                        additionalProperties:
+                          type: array
+                          items: { $ref: "#/components/schemas/TicketStatus" }
+                        example: { OPEN: [IN_PROGRESS, CANCELLED], CLOSED: [] }
+                      slaHours:
+                        type: object
+                        additionalProperties: { type: integer }
+                        example: { URGENT: 4, HIGH: 8, MEDIUM: 24, LOW: 72 }
+                      upload:
+                        type: object
+                        properties:
+                          maxBytes: { type: integer, example: 5242880 }
+                          allowedMimeTypes: { type: array, items: { type: string } }
+
+# ===================================================================
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, example: cmf1a2b3c0000xyz }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 10 }
+    SortOrder:
+      name: sortOrder
+      in: query
+      schema: { type: string, enum: [asc, desc], default: desc }
+    Scope:
+      name: scope
+      in: query
+      description: "AGENT/ADMIN: `all` = every ticket, `mine` = assigned to me. Ignored for REQUESTERs (always their own tickets)."
+      schema: { type: string, enum: [all, mine], default: all }
+
+  responses:
+    BadRequest:
+      description: Validation failed (`VALIDATION_ERROR`). `details` holds per-field errors — show them under the matching inputs.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: The submitted data is invalid
+              details:
+                - { field: title, message: Title must be at least 10 characters }
+                - { field: categoryId, message: Please choose a category }
+    Unauthorized:
+      description: Not signed in / invalid token (`UNAUTHORIZED`) or expired token (`TOKEN_EXPIRED`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+          example: { error: { code: TOKEN_EXPIRED, message: "Access token has expired, please refresh it" } }
+    Forbidden:
+      description: Not allowed (`FORBIDDEN`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+          example: { error: { code: FORBIDDEN, message: "You don't have permission to perform this action" } }
+    NotFound:
+      description: Resource not found (`NOT_FOUND`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+          example: { error: { code: NOT_FOUND, message: Ticket not found } }
+    Conflict:
+      description: Data conflict, e.g. duplicate email/name (`CONFLICT`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  schemas:
+    # ---------- Common ----------
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - UNAUTHORIZED
+                - TOKEN_EXPIRED
+                - INVALID_CREDENTIALS
+                - FORBIDDEN
+                - NOT_FOUND
+                - CONFLICT
+                - INVALID_STATUS_TRANSITION
+                - PAYLOAD_TOO_LARGE
+                - UNSUPPORTED_MEDIA_TYPE
+                - SERVICE_UNAVAILABLE
+                - INTERNAL_ERROR
+            message: { type: string, description: Human-readable message, safe to show to the user }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string, example: email }
+                  message: { type: string, example: Invalid email format }
+    PaginationMeta:
+      type: object
+      properties:
+        page: { type: integer, example: 1 }
+        limit: { type: integer, example: 10 }
+        total: { type: integer, example: 150 }
+        totalPages: { type: integer, example: 15 }
+
+    Role:
+      type: string
+      enum: [ADMIN, AGENT, REQUESTER]
+    TicketStatus:
+      type: string
+      enum: [OPEN, IN_PROGRESS, WAITING, RESOLVED, CLOSED, CANCELLED]
+    TicketPriority:
+      type: string
+      enum: [LOW, MEDIUM, HIGH, URGENT]
+      description: "SLA: URGENT 4 hours, HIGH 8 hours, MEDIUM 24 hours, LOW 72 hours"
+
+    # ---------- User / Auth ----------
+    UserSummary:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string, example: Ben Carter }
+        email: { type: string, example: ben@fixdesk.test }
+        role: { $ref: "#/components/schemas/Role" }
+        avatarUrl: { type: string, nullable: true, description: "Always null in the seed → render an initials avatar" }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string, example: Emily Clark }
+        email: { type: string, example: emily@fixdesk.test }
+        role: { $ref: "#/components/schemas/Role" }
+        department: { type: string, nullable: true, example: Finance }
+        phone: { type: string, nullable: true, example: "+1-555-0142" }
+        avatarUrl: { type: string, nullable: true }
+        isActive: { type: boolean }
+        lastLoginAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    UserWithStats:
+      allOf:
+        - $ref: "#/components/schemas/User"
+        - type: object
+          properties:
+            stats:
+              type: object
+              properties:
+                requestedTickets: { type: integer }
+                assignedTickets: { type: integer }
+    AgentOption:
+      allOf:
+        - $ref: "#/components/schemas/UserSummary"
+        - type: object
+          properties:
+            activeTicketCount: { type: integer, example: 6, description: Current workload }
+    AuthResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            accessToken: { type: string }
+            tokenType: { type: string, example: Bearer }
+            expiresIn: { type: integer, example: 900, description: Access token lifetime (seconds) }
+            refreshToken: { type: string }
+            refreshTokenExpiresAt: { type: string, format: date-time }
+            user: { $ref: "#/components/schemas/User" }
+    RegisterRequest:
+      type: object
+      required: [name, email, password, department]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 100, example: Chloe Adams }
+        email: { type: string, format: email, example: chloe@fixdesk.test }
+        password: { type: string, minLength: 8, description: "Min 8 characters, with an uppercase letter & a number", example: Secret123 }
+        department: { type: string, minLength: 2, example: Marketing }
+        phone: { type: string, pattern: "^\\+?[0-9][0-9\\s-]{7,19}$", example: "+1-555-0142" }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string }
+    UpdateMeRequest:
+      type: object
+      properties:
+        name: { type: string, minLength: 3 }
+        department: { type: string, minLength: 2 }
+        phone: { type: string, nullable: true }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string }
+        newPassword: { type: string, minLength: 8, description: "Min 8 characters, with an uppercase letter & a number, different from the current password" }
+    CreateUserRequest:
+      type: object
+      required: [name, email, password, role, department]
+      properties:
+        name: { type: string, minLength: 3 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        role: { $ref: "#/components/schemas/Role" }
+        department: { type: string }
+        phone: { type: string }
+    UpdateUserRequest:
+      type: object
+      properties:
+        name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        department: { type: string }
+        phone: { type: string, nullable: true }
+        isActive: { type: boolean }
+
+    # ---------- Category ----------
+    CategorySummary:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string, example: Network & Internet }
+        slug: { type: string, example: network-internet }
+        color: { type: string, example: "#14B8A6", description: Hex color for badges/charts }
+        icon: { type: string, example: wifi, description: "lucide-react icon name (kebab-case)" }
+    Category:
+      allOf:
+        - $ref: "#/components/schemas/CategorySummary"
+        - type: object
+          properties:
+            description: { type: string, nullable: true }
+            isActive: { type: boolean }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+    CategoryWithCount:
+      allOf:
+        - $ref: "#/components/schemas/Category"
+        - type: object
+          properties:
+            ticketCount: { type: integer }
+    CategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 50 }
+        description: { type: string, nullable: true, maxLength: 255 }
+        color: { type: string, pattern: "^#[0-9A-Fa-f]{6}$", example: "#6366F1" }
+        icon: { type: string, example: tag }
+        isActive: { type: boolean }
+
+    # ---------- Ticket ----------
+    SlaInfo:
+      type: object
+      properties:
+        dueAt: { type: string, format: date-time }
+        remainingMinutes:
+          type: integer
+          description: Minutes left until the SLA deadline. Negative = overdue. For finished tickets it is measured against `resolvedAt`.
+          example: 135
+        isBreached: { type: boolean }
+        state:
+          type: string
+          enum: [ON_TRACK, AT_RISK, BREACHED, MET, N/A]
+          description: |
+            - `ON_TRACK` active, more than 25% of the time left
+            - `AT_RISK` active, 25% or less of the time left
+            - `BREACHED` past the deadline
+            - `MET` finished on time
+            - `N/A` cancelled ticket
+    TicketListItem:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string, example: FXD-2612-0007 }
+        title: { type: string, example: Wi-Fi on the 3rd floor keeps dropping }
+        status: { $ref: "#/components/schemas/TicketStatus" }
+        priority: { $ref: "#/components/schemas/TicketPriority" }
+        category: { $ref: "#/components/schemas/CategorySummary" }
+        requester: { $ref: "#/components/schemas/UserSummary" }
+        assignee:
+          allOf: [{ $ref: "#/components/schemas/UserSummary" }]
+          nullable: true
+        sla: { $ref: "#/components/schemas/SlaInfo" }
+        commentCount: { type: integer }
+        attachmentCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    TicketPermissions:
+      type: object
+      description: What the viewer may do with this ticket (computed by the server)
+      properties:
+        canEdit: { type: boolean }
+        canAssign: { type: boolean }
+        canChangePriority: { type: boolean }
+        canComment: { type: boolean }
+        canAddInternalNote: { type: boolean }
+        canUploadAttachment: { type: boolean }
+        canRate: { type: boolean }
+        canDelete: { type: boolean }
+    TicketDetail:
+      allOf:
+        - $ref: "#/components/schemas/TicketListItem"
+        - type: object
+          properties:
+            description: { type: string }
+            firstResponseAt: { type: string, format: date-time, nullable: true }
+            resolvedAt: { type: string, format: date-time, nullable: true }
+            closedAt: { type: string, format: date-time, nullable: true }
+            rating: { type: integer, minimum: 1, maximum: 5, nullable: true }
+            ratingComment: { type: string, nullable: true }
+            permissions: { $ref: "#/components/schemas/TicketPermissions" }
+            allowedTransitions:
+              type: array
+              items: { $ref: "#/components/schemas/TicketStatus" }
+              example: [IN_PROGRESS, CANCELLED]
+    TicketDetailResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/TicketDetail" }
+    CreateTicketRequest:
+      type: object
+      required: [title, description, categoryId]
+      properties:
+        title: { type: string, minLength: 10, maxLength: 120, example: 2nd floor printer keeps jamming }
+        description: { type: string, minLength: 20, maxLength: 5000, example: The printer near the 2nd floor pantry jams every time I print more than 5 pages. }
+        categoryId: { type: string }
+        priority: { allOf: [{ $ref: "#/components/schemas/TicketPriority" }], default: MEDIUM }
+    UpdateTicketRequest:
+      type: object
+      description: At least one field
+      properties:
+        title: { type: string, minLength: 10, maxLength: 120 }
+        description: { type: string, minLength: 20, maxLength: 5000 }
+        categoryId: { type: string }
+        priority: { $ref: "#/components/schemas/TicketPriority" }
+    ChangeStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: "#/components/schemas/TicketStatus" }
+        note: { type: string, maxLength: 1000, description: "Required (min 5 characters) for WAITING, RESOLVED, CANCELLED" }
+    AssignRequest:
+      type: object
+      required: [assigneeId]
+      properties:
+        assigneeId: { type: string, nullable: true, description: "null = unassign" }
+    RatingRequest:
+      type: object
+      required: [rating]
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5, example: 5 }
+        comment: { type: string, maxLength: 500, example: Fast and friendly! }
+
+    # ---------- Comment / Attachment / Activity ----------
+    Comment:
+      type: object
+      properties:
+        id: { type: string }
+        ticketId: { type: string }
+        body: { type: string }
+        isInternal: { type: boolean, description: "Internal note — only visible to AGENT/ADMIN" }
+        author: { $ref: "#/components/schemas/UserSummary" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CreateCommentRequest:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 3000 }
+        isInternal: { type: boolean, default: false }
+    Attachment:
+      type: object
+      properties:
+        id: { type: string }
+        ticketId: { type: string }
+        fileName: { type: string, example: error-screenshot.png }
+        mimeType: { type: string, example: image/png }
+        size: { type: integer, description: Bytes, example: 248133 }
+        url: { type: string, example: "http://localhost:4000/uploads/6f1c...png" }
+        uploader: { $ref: "#/components/schemas/UserSummary" }
+        createdAt: { type: string, format: date-time }
+    Activity:
+      type: object
+      properties:
+        id: { type: string }
+        ticketId: { type: string }
+        type:
+          type: string
+          enum: [CREATED, UPDATED, STATUS_CHANGED, PRIORITY_CHANGED, ASSIGNED, COMMENTED, ATTACHMENT_ADDED, RATED]
+        fromValue: { type: string, nullable: true, example: OPEN }
+        toValue: { type: string, nullable: true, example: IN_PROGRESS }
+        note: { type: string, nullable: true }
+        actor: { $ref: "#/components/schemas/UserSummary" }
+        createdAt: { type: string, format: date-time }
+
+    # ---------- Notification ----------
+    Notification:
+      type: object
+      properties:
+        id: { type: string }
+        type:
+          type: string
+          enum: [TICKET_CREATED, TICKET_ASSIGNED, STATUS_CHANGED, NEW_COMMENT, SLA_WARNING]
+        title: { type: string, example: A ticket was assigned to you }
+        message: { type: string }
+        isRead: { type: boolean }
+        ticket:
+          type: object
+          nullable: true
+          properties:
+            id: { type: string }
+            code: { type: string }
+            title: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    # ---------- Dashboard ----------
+    DashboardSummary:
+      type: object
+      properties:
+        total: { type: integer, example: 150 }
+        byStatus:
+          type: object
+          properties:
+            OPEN: { type: integer }
+            IN_PROGRESS: { type: integer }
+            WAITING: { type: integer }
+            RESOLVED: { type: integer }
+            CLOSED: { type: integer }
+            CANCELLED: { type: integer }
+        active: { type: integer, description: OPEN + IN_PROGRESS + WAITING }
+        overdue: { type: integer, description: Active tickets past their SLA }
+        unassigned: { type: integer, nullable: true, description: "null for REQUESTERs" }
+        avgResolutionHours: { type: number, nullable: true, example: 14.2 }
+        slaComplianceRate: { type: number, nullable: true, description: Percentage (0-100), example: 76.5 }
+        avgRating: { type: number, nullable: true, example: 4.3 }
+        ratingCount: { type: integer }
+    TrendPoint:
+      type: object
+      properties:
+        date: { type: string, format: date, example: "2026-12-05" }
+        created: { type: integer }
+        resolved: { type: integer }
+    CategoryStat:
+      type: object
+      properties:
+        categoryId: { type: string }
+        name: { type: string }
+        color: { type: string }
+        count: { type: integer }
+    PriorityStat:
+      type: object
+      properties:
+        priority: { $ref: "#/components/schemas/TicketPriority" }
+        count: { type: integer }
+    AgentPerformance:
+      type: object
+      properties:
+        agent: { $ref: "#/components/schemas/UserSummary" }
+        assigned: { type: integer }
+        active: { type: integer }
+        resolved: { type: integer }
+        avgResolutionHours: { type: number, nullable: true }
+        slaComplianceRate: { type: number, nullable: true }
+        avgRating: { type: number, nullable: true }

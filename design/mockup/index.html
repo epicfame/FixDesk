@@ -1,0 +1,975 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FixDesk Mockup UI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <!-- Tokens below = contents of design/tokens/globals.css (without @import) -->
+  <style type="text/tailwindcss">
+    @custom-variant dark (&:where(.dark, .dark *));
+    :root {
+      --radius: 0.75rem;
+      --background: #f8fafc; --foreground: #0f172a; --card: #ffffff; --card-foreground: #0f172a;
+      --popover: #ffffff; --popover-foreground: #0f172a;
+      --primary: #2450e0; --primary-foreground: #ffffff; --secondary: #f1f5f9; --secondary-foreground: #0f172a;
+      --muted: #f1f5f9; --muted-foreground: #64748b; --accent: #eef4ff; --accent-foreground: #1d3fba;
+      --destructive: #d92d20; --destructive-foreground: #ffffff;
+      --success: #039855; --success-foreground: #ffffff; --success-soft: #ecfdf3;
+      --warning: #dc6803; --warning-foreground: #ffffff; --warning-soft: #fffaeb;
+      --info: #0086c9; --info-foreground: #ffffff; --info-soft: #f0f9ff; --danger-soft: #fef3f2;
+      --border: #e2e8f0; --input: #cbd5e1; --ring: #3866f2;
+      --sidebar: #0f1b3d; --sidebar-foreground: #cbd5e1; --sidebar-primary: #5c87fa; --sidebar-accent: rgb(255 255 255 / 0.07); --sidebar-border: rgb(255 255 255 / 0.08);
+      --chart-1: #2450e0; --chart-2: #12b76a; --chart-3: #f79009; --chart-4: #7a5af8; --chart-5: #0ba5ec;
+      --status-open-bg: #f0f9ff; --status-open-fg: #026aa2; --status-open-dot: #0ba5ec;
+      --status-in-progress-bg: #f4f3ff; --status-in-progress-fg: #5925dc; --status-in-progress-dot: #7a5af8;
+      --status-waiting-bg: #fffaeb; --status-waiting-fg: #b54708; --status-waiting-dot: #f79009;
+      --status-resolved-bg: #ecfdf3; --status-resolved-fg: #027a48; --status-resolved-dot: #12b76a;
+      --status-closed-bg: #f1f5f9; --status-closed-fg: #475569; --status-closed-dot: #94a3b8;
+      --status-cancelled-bg: #fef3f2; --status-cancelled-fg: #b42318; --status-cancelled-dot: #f04438;
+      --priority-low: #94a3b8; --priority-medium: #0ba5ec; --priority-high: #f79009; --priority-urgent: #d92d20;
+      --sla-on-track: #039855; --sla-at-risk: #dc6803; --sla-breached: #d92d20; --sla-met: #039855; --sla-na: #94a3b8;
+    }
+    .dark {
+      --background: #0b1120; --foreground: #e2e8f0; --card: #111827; --card-foreground: #e2e8f0;
+      --popover: #111827; --popover-foreground: #e2e8f0;
+      --primary: #5c87fa; --primary-foreground: #0b1120; --secondary: #1e293b; --secondary-foreground: #e2e8f0;
+      --muted: #1e293b; --muted-foreground: #94a3b8; --accent: #1a2547; --accent-foreground: #bcd0ff;
+      --destructive: #f04438; --success: #12b76a; --success-soft: rgb(18 183 106 / 0.12);
+      --warning: #f79009; --warning-soft: rgb(247 144 9 / 0.12); --info: #0ba5ec; --info-soft: rgb(11 165 236 / 0.12); --danger-soft: rgb(240 68 56 / 0.12);
+      --border: #1f2a3d; --input: #334155; --ring: #5c87fa; --sidebar: #0a1022; --chart-1: #5c87fa;
+      --status-open-bg: rgb(11 165 236 / 0.14); --status-open-fg: #7cd4fd;
+      --status-in-progress-bg: rgb(122 90 248 / 0.16); --status-in-progress-fg: #bdb4fe;
+      --status-waiting-bg: rgb(247 144 9 / 0.14); --status-waiting-fg: #fec84b;
+      --status-resolved-bg: rgb(18 183 106 / 0.14); --status-resolved-fg: #6ce9a6;
+      --status-closed-bg: rgb(148 163 184 / 0.14); --status-closed-fg: #cbd5e1;
+      --status-cancelled-bg: rgb(240 68 56 / 0.14); --status-cancelled-fg: #fda29b;
+      --priority-low: #64748b; --sla-on-track: #32d583; --sla-at-risk: #fdb022; --sla-breached: #f97066; --sla-met: #32d583;
+    }
+    @theme inline {
+      --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+      --radius-sm: calc(var(--radius) - 6px); --radius-md: calc(var(--radius) - 4px); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 4px);
+      --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card); --color-card-foreground: var(--card-foreground);
+      --color-popover: var(--popover); --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+      --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground); --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+      --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground); --color-destructive: var(--destructive);
+      --color-success: var(--success); --color-success-foreground: var(--success-foreground); --color-success-soft: var(--success-soft);
+      --color-warning: var(--warning); --color-warning-soft: var(--warning-soft); --color-info: var(--info); --color-info-soft: var(--info-soft); --color-danger-soft: var(--danger-soft);
+      --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
+      --color-sidebar: var(--sidebar); --color-sidebar-foreground: var(--sidebar-foreground); --color-sidebar-primary: var(--sidebar-primary); --color-sidebar-accent: var(--sidebar-accent); --color-sidebar-border: var(--sidebar-border);
+      --color-chart-1: var(--chart-1); --color-chart-2: var(--chart-2); --color-chart-3: var(--chart-3); --color-chart-4: var(--chart-4); --color-chart-5: var(--chart-5);
+      --color-status-open-bg: var(--status-open-bg); --color-status-open-fg: var(--status-open-fg); --color-status-open-dot: var(--status-open-dot);
+      --color-status-in-progress-bg: var(--status-in-progress-bg); --color-status-in-progress-fg: var(--status-in-progress-fg); --color-status-in-progress-dot: var(--status-in-progress-dot);
+      --color-status-waiting-bg: var(--status-waiting-bg); --color-status-waiting-fg: var(--status-waiting-fg); --color-status-waiting-dot: var(--status-waiting-dot);
+      --color-status-resolved-bg: var(--status-resolved-bg); --color-status-resolved-fg: var(--status-resolved-fg); --color-status-resolved-dot: var(--status-resolved-dot);
+      --color-status-closed-bg: var(--status-closed-bg); --color-status-closed-fg: var(--status-closed-fg); --color-status-closed-dot: var(--status-closed-dot);
+      --color-status-cancelled-bg: var(--status-cancelled-bg); --color-status-cancelled-fg: var(--status-cancelled-fg); --color-status-cancelled-dot: var(--status-cancelled-dot);
+      --color-priority-low: var(--priority-low); --color-priority-medium: var(--priority-medium); --color-priority-high: var(--priority-high); --color-priority-urgent: var(--priority-urgent);
+      --color-sla-on-track: var(--sla-on-track); --color-sla-at-risk: var(--sla-at-risk); --color-sla-breached: var(--sla-breached); --color-sla-met: var(--sla-met); --color-sla-na: var(--sla-na);
+      --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+      --shadow-lg: 0 12px 24px -6px rgb(15 23 42 / 0.12), 0 4px 8px -4px rgb(15 23 42 / 0.06);
+    }
+    @layer base {
+      * { @apply border-border; }
+      body { @apply bg-background text-foreground font-sans text-sm antialiased; }
+      .tabular { font-variant-numeric: tabular-nums; }
+    }
+    /* mockup utilities — in the real project these are shadcn components */
+    @layer components {
+    .btn { @apply inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium h-9 px-4 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background; }
+    .btn-primary { @apply bg-primary text-primary-foreground hover:bg-primary/90; }
+    .btn-outline { @apply border bg-card hover:bg-accent; }
+    .btn-ghost { @apply hover:bg-accent; }
+    .btn-success { @apply bg-success text-success-foreground hover:bg-success/90; }
+    .btn-destructive { @apply bg-destructive text-white hover:bg-destructive/90; }
+    .btn-secondary { @apply bg-secondary text-secondary-foreground hover:bg-secondary/80; }
+    .btn-sm { @apply h-8 px-3 text-xs; }
+    .btn-icon { @apply h-9 w-9 px-0; }
+    .card { @apply rounded-lg border bg-card text-card-foreground shadow-xs; }
+    .input { @apply h-9 w-full rounded-md border border-input bg-card px-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring; }
+    .label { @apply text-sm font-medium; }
+    .overline { @apply text-[11px] font-semibold uppercase tracking-wider; }
+    .nav-item { @apply flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-white transition-colors; }
+    .nav-item.active { @apply bg-sidebar-accent text-white; box-shadow: inset 2px 0 0 var(--sidebar-primary); }
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- ================= MOCKUP NAVIGATOR (not part of the app) ================= -->
+<div class="sticky top-0 z-50 border-b border-white/10 bg-[#020617] text-slate-300">
+  <div class="flex items-center gap-2 overflow-x-auto px-4 py-2 text-xs">
+    <span class="mr-2 shrink-0 font-semibold text-white">FixDesk · Mockup</span>
+    <button data-go="login" class="mock-tab shrink-0 rounded px-2.5 py-1.5 hover:bg-white/10">1 Login</button>
+    <button data-go="dashboard" class="mock-tab shrink-0 rounded px-2.5 py-1.5 hover:bg-white/10">2 Dashboard</button>
+    <button data-go="tickets" class="mock-tab shrink-0 rounded px-2.5 py-1.5 hover:bg-white/10">3 Ticket List</button>
+    <button data-go="detail" class="mock-tab shrink-0 rounded px-2.5 py-1.5 hover:bg-white/10">4 Ticket Detail</button>
+    <button data-go="new" class="mock-tab shrink-0 rounded px-2.5 py-1.5 hover:bg-white/10">5 New Ticket</button>
+    <button data-go="board" class="mock-tab shrink-0 rounded px-2.5 py-1.5 hover:bg-white/10">6 Board ⭐</button>
+    <button data-go="users" class="mock-tab shrink-0 rounded px-2.5 py-1.5 hover:bg-white/10">7 Admin Users</button>
+    <button data-go="mobile" class="mock-tab shrink-0 rounded px-2.5 py-1.5 hover:bg-white/10">8 Mobile</button>
+    <button data-go="components" class="mock-tab shrink-0 rounded px-2.5 py-1.5 hover:bg-white/10">9 Components</button>
+    <button id="theme-toggle" class="ml-auto shrink-0 rounded border border-white/15 px-2.5 py-1.5 hover:bg-white/10">◐ Light / Dark</button>
+  </div>
+</div>
+
+<!-- ======================================================================= LOGIN -->
+<section class="screen" data-screen="login">
+  <div class="grid min-h-[calc(100vh-41px)] lg:grid-cols-2">
+    <div class="relative hidden overflow-hidden bg-sidebar p-12 text-white lg:flex lg:flex-col">
+      <div class="absolute inset-0 opacity-[0.07]" style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 22px 22px;"></div>
+      <div class="absolute -right-32 -bottom-32 size-[28rem] rounded-full bg-[#2450e0] opacity-40 blur-3xl"></div>
+      <div class="relative flex items-center gap-3">
+        <div class="flex size-10 items-center justify-center rounded-lg bg-primary"><i data-lucide="zap" class="size-5 text-white"></i></div>
+        <div><div class="text-lg font-bold">FixDesk</div><div class="text-xs text-slate-400">IT Helpdesk · Lumen Electronics</div></div>
+      </div>
+      <div class="relative mt-auto max-w-md">
+        <h1 class="text-4xl font-bold leading-tight tracking-tight">Report it once.<br /><span class="text-[#8eb0ff]">Consider it fixed.</span></h1>
+        <p class="mt-4 text-base text-slate-300">Report IT issues, track their progress, and chat directly with the IT team — all in one place.</p>
+        <div class="mt-10 grid grid-cols-3 gap-4">
+          <div class="rounded-lg border border-white/10 bg-white/5 p-4"><div class="text-2xl font-bold tabular">12m</div><div class="mt-1 text-xs text-slate-400">avg. first response</div></div>
+          <div class="rounded-lg border border-white/10 bg-white/5 p-4"><div class="text-2xl font-bold tabular">78%</div><div class="mt-1 text-xs text-slate-400">tickets resolved within SLA</div></div>
+          <div class="rounded-lg border border-white/10 bg-white/5 p-4"><div class="text-2xl font-bold tabular">3.9★</div><div class="mt-1 text-xs text-slate-400">employee satisfaction</div></div>
+        </div>
+      </div>
+      <p class="relative mt-10 text-xs text-slate-500">© 2026 Internal IT Team</p>
+    </div>
+    <div class="flex items-center justify-center p-6">
+      <div class="w-full max-w-sm">
+        <div class="mb-8 flex items-center gap-2 lg:hidden">
+          <div class="flex size-9 items-center justify-center rounded-lg bg-primary"><i data-lucide="zap" class="size-5 text-white"></i></div><span class="text-lg font-bold">FixDesk</span>
+        </div>
+        <h2 class="text-2xl font-bold tracking-tight">Sign in to FixDesk</h2>
+        <p class="mt-1 text-muted-foreground">Use your work account.</p>
+
+        <div class="mt-6 flex items-start gap-2 rounded-md border border-destructive/30 bg-danger-soft p-3 text-sm text-destructive">
+          <i data-lucide="circle-alert" class="mt-0.5 size-4 shrink-0"></i><span>Incorrect email or password</span>
+        </div>
+
+        <form class="mt-5 space-y-4">
+          <div class="space-y-1.5">
+            <label class="label">Email</label>
+            <input class="input" value="emily@fixdesk.test" />
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between"><label class="label">Password</label><a class="text-xs font-medium text-primary hover:underline" href="#">Forgot password?</a></div>
+            <div class="relative">
+              <input class="input pr-10" type="password" value="Password123!" />
+              <button type="button" class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground" aria-label="Show password"><i data-lucide="eye" class="size-4"></i></button>
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-4 rounded accent-[var(--primary)]" checked /> Remember me</label>
+          <button type="button" class="btn btn-primary w-full">Sign in</button>
+        </form>
+
+        <div class="mt-6 rounded-lg border border-dashed p-3">
+          <div class="overline text-muted-foreground">Demo accounts · development only</div>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button class="btn btn-outline btn-sm"><i data-lucide="shield" class="size-3.5"></i>Admin</button>
+            <button class="btn btn-outline btn-sm"><i data-lucide="wrench" class="size-3.5"></i>Agent</button>
+            <button class="btn btn-outline btn-sm"><i data-lucide="user-round" class="size-3.5"></i>Employee</button>
+          </div>
+        </div>
+        <p class="mt-6 text-center text-sm text-muted-foreground">Don't have an account? <a href="#" class="font-medium text-primary hover:underline">Sign up</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= APP SHELL -->
+<div id="app-shell" class="flex min-h-[calc(100vh-41px)]">
+  <!-- Sidebar -->
+  <aside class="sticky top-[41px] hidden h-[calc(100vh-41px)] w-64 shrink-0 flex-col bg-sidebar lg:flex">
+    <div class="flex h-16 items-center gap-3 border-b border-sidebar-border px-5">
+      <div class="flex size-9 items-center justify-center rounded-lg bg-primary"><i data-lucide="zap" class="size-5 text-white"></i></div>
+      <div class="leading-tight"><div class="font-bold text-white">FixDesk</div><div class="text-[11px] text-slate-400">IT Helpdesk</div></div>
+      <button class="ml-auto rounded p-1.5 text-slate-400 hover:bg-sidebar-accent hover:text-white" aria-label="Collapse sidebar"><i data-lucide="panel-left-close" class="size-4"></i></button>
+    </div>
+    <div class="p-4"><button class="btn btn-primary w-full bg-[#2450e0] text-white"><i data-lucide="plus" class="size-4"></i>New Ticket</button></div>
+    <nav class="flex-1 space-y-6 overflow-y-auto px-3 pb-4">
+      <div>
+        <div class="overline px-3 pb-2 text-slate-500">Main</div>
+        <div class="space-y-0.5">
+          <a class="nav-item" data-menu="dashboard"><i data-lucide="layout-dashboard" class="size-[18px]"></i>Dashboard</a>
+          <a class="nav-item" data-menu="tickets"><i data-lucide="ticket" class="size-[18px]"></i>All Tickets<span class="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white">23</span></a>
+          <a class="nav-item" data-menu="board"><i data-lucide="square-kanban" class="size-[18px]"></i>Board</a>
+          <a class="nav-item" data-menu="notifications"><i data-lucide="bell" class="size-[18px]"></i>Notifications<span class="ml-auto rounded-full bg-[#f04438] px-2 py-0.5 text-[11px] font-semibold text-white">4</span></a>
+        </div>
+      </div>
+      <div>
+        <div class="overline px-3 pb-2 text-slate-500">Admin</div>
+        <div class="space-y-0.5">
+          <a class="nav-item" data-menu="users"><i data-lucide="users" class="size-[18px]"></i>Users</a>
+          <a class="nav-item" data-menu="categories"><i data-lucide="tags" class="size-[18px]"></i>Categories</a>
+        </div>
+      </div>
+      <div>
+        <div class="overline px-3 pb-2 text-slate-500">Account</div>
+        <div class="space-y-0.5">
+          <a class="nav-item"><i data-lucide="user-round" class="size-[18px]"></i>Profile</a>
+          <a class="nav-item"><i data-lucide="shield-check" class="size-[18px]"></i>Security</a>
+        </div>
+      </div>
+    </nav>
+    <div class="border-t border-sidebar-border p-3">
+      <div class="flex items-center gap-3 rounded-md p-2 hover:bg-sidebar-accent">
+        <span data-avatar="Diana Lee" data-size="36"></span>
+        <div class="min-w-0 leading-tight"><div class="truncate text-sm font-semibold text-white">Diana Lee</div><div class="truncate text-xs text-slate-400">admin@fixdesk.test</div></div>
+        <span class="ml-auto rounded bg-[#5c87fa]/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#bcd0ff]">ADMIN</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <!-- Header -->
+    <header class="sticky top-[41px] z-30 flex h-16 items-center gap-3 border-b bg-card/80 px-4 backdrop-blur md:px-6 lg:px-8">
+      <button class="btn btn-ghost btn-icon lg:hidden" aria-label="Open menu"><i data-lucide="menu" class="size-5"></i></button>
+      <nav id="breadcrumb" class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground"></nav>
+      <div class="ml-auto flex items-center gap-1.5">
+        <button class="hidden h-9 w-64 items-center gap-2 rounded-md border bg-background px-3 text-sm text-muted-foreground hover:bg-accent md:flex">
+          <i data-lucide="search" class="size-4"></i>Search tickets…<kbd class="ml-auto rounded border bg-card px-1.5 font-mono text-[10px]">Ctrl K</kbd>
+        </button>
+        <div class="relative">
+          <button class="btn btn-ghost btn-icon relative" aria-label="Open notifications"><i data-lucide="bell" class="size-5"></i><span class="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-white">4</span></button>
+        </div>
+        <button class="btn btn-ghost btn-icon" aria-label="Toggle theme" onclick="toggleTheme()"><i data-lucide="sun-moon" class="size-5"></i></button>
+        <button class="ml-1 flex items-center gap-2 rounded-full p-0.5 hover:bg-accent"><span data-avatar="Diana Lee" data-size="32"></span></button>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 md:px-6 lg:px-8">
+
+<!-- ======================================================================= DASHBOARD -->
+<section class="screen" data-screen="dashboard" data-menu="dashboard" data-crumb="Dashboard">
+  <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Good afternoon, Diana 👋</h1>
+      <p class="mt-1 text-muted-foreground">Saturday, December 5, 2026 · Here's today's helpdesk overview.</p>
+    </div>
+    <div class="inline-flex rounded-md border bg-card p-0.5 text-sm">
+      <button class="rounded-[6px] bg-primary px-3 py-1.5 font-medium text-primary-foreground">All tickets</button>
+      <button class="rounded-[6px] px-3 py-1.5 font-medium text-muted-foreground hover:text-foreground">Assigned to me</button>
+    </div>
+  </div>
+
+  <!-- KPI -->
+  <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+    <a class="card group p-5 transition hover:border-primary/40">
+      <div class="flex items-center gap-3"><div class="flex size-9 items-center justify-center rounded-md bg-accent text-primary"><i data-lucide="inbox" class="size-[18px]"></i></div><span class="text-muted-foreground">Active tickets</span></div>
+      <div class="mt-4 text-3xl font-bold tracking-tight tabular">23</div>
+      <div class="mt-1 text-xs text-muted-foreground">9 open · 13 in progress · 1 waiting</div>
+    </a>
+    <a class="card p-5 transition hover:border-destructive/40">
+      <div class="flex items-center gap-3"><div class="flex size-9 items-center justify-center rounded-md bg-danger-soft text-destructive"><i data-lucide="alarm-clock-off" class="size-[18px]"></i></div><span class="text-muted-foreground">Overdue</span></div>
+      <div class="mt-4 text-3xl font-bold tracking-tight text-destructive tabular">15</div>
+      <div class="mt-1 flex items-center gap-1 text-xs font-medium text-destructive">Needs action now <i data-lucide="arrow-right" class="size-3"></i></div>
+    </a>
+    <a class="card p-5 transition hover:border-primary/40">
+      <div class="flex items-center gap-3"><div class="flex size-9 items-center justify-center rounded-md bg-warning-soft text-warning"><i data-lucide="user-x" class="size-[18px]"></i></div><span class="text-muted-foreground">Unassigned</span></div>
+      <div class="mt-4 text-3xl font-bold tracking-tight tabular">5</div>
+      <div class="mt-1 text-xs text-muted-foreground">of 23 active tickets</div>
+    </a>
+    <div class="card p-5">
+      <div class="flex items-center gap-3"><div class="flex size-9 items-center justify-center rounded-md bg-info-soft text-info"><i data-lucide="timer" class="size-[18px]"></i></div><span class="text-muted-foreground">Avg. resolution time</span></div>
+      <div class="mt-4 text-3xl font-bold tracking-tight tabular">25.6 <span class="text-base font-semibold text-muted-foreground">hrs</span></div>
+      <div class="mt-1 text-xs text-muted-foreground">from creation to resolution</div>
+    </div>
+    <div class="card p-5">
+      <div class="flex items-center gap-3"><div class="flex size-9 items-center justify-center rounded-md bg-success-soft text-success"><i data-lucide="shield-check" class="size-[18px]"></i></div><span class="text-muted-foreground">SLA compliance</span></div>
+      <div class="mt-4 text-3xl font-bold tracking-tight tabular">77.8<span class="text-base font-semibold text-muted-foreground">%</span></div>
+      <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-warning" style="width:77.8%"></div></div>
+      <div class="mt-1.5 text-xs text-muted-foreground">target 85%</div>
+    </div>
+    <div class="card p-5">
+      <div class="flex items-center gap-3"><div class="flex size-9 items-center justify-center rounded-md bg-warning-soft text-warning"><i data-lucide="star" class="size-[18px]"></i></div><span class="text-muted-foreground">Satisfaction</span></div>
+      <div class="mt-4 text-3xl font-bold tracking-tight tabular">3.9 <span class="text-base font-semibold text-muted-foreground">/ 5</span></div>
+      <div class="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><span class="text-[#f79009]">★★★★</span><span class="text-muted">★</span> from 60 ratings</div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="mt-6 grid gap-6 xl:grid-cols-3">
+    <div class="card p-5 xl:col-span-2">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div><h3 class="text-base font-semibold">Ticket trend</h3><p class="text-xs text-muted-foreground">Created vs resolved per day</p></div>
+        <div class="inline-flex rounded-md border p-0.5 text-xs">
+          <button class="rounded px-2.5 py-1 text-muted-foreground">7 days</button><button class="rounded bg-muted px-2.5 py-1 font-semibold">14 days</button><button class="rounded px-2.5 py-1 text-muted-foreground">30 days</button><button class="rounded px-2.5 py-1 text-muted-foreground">90 days</button>
+        </div>
+      </div>
+      <div class="mt-3 flex gap-4 text-xs"><span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-chart-1"></span>Created</span><span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-chart-2"></span>Resolved</span></div>
+      <svg viewBox="0 0 700 220" class="mt-2 w-full text-muted-foreground">
+        <defs>
+          <linearGradient id="g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--chart-1)" stop-opacity=".25" /><stop offset="1" stop-color="var(--chart-1)" stop-opacity="0" /></linearGradient>
+          <linearGradient id="g2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--chart-2)" stop-opacity=".2" /><stop offset="1" stop-color="var(--chart-2)" stop-opacity="0" /></linearGradient>
+        </defs>
+        <g stroke="var(--border)" stroke-dasharray="3 3">
+          <line x1="40" x2="690" y1="20" y2="20" /><line x1="40" x2="690" y1="54" y2="54" /><line x1="40" x2="690" y1="88" y2="88" /><line x1="40" x2="690" y1="122" y2="122" /><line x1="40" x2="690" y1="156" y2="156" />
+        </g>
+        <line x1="40" x2="690" y1="190" y2="190" stroke="var(--border)" />
+        <g fill="currentColor" font-size="11" text-anchor="end"><text x="30" y="194">0</text><text x="30" y="160">2</text><text x="30" y="126">4</text><text x="30" y="92">6</text><text x="30" y="58">8</text><text x="30" y="24">10</text></g>
+        <g fill="currentColor" font-size="11" text-anchor="middle"><text x="40" y="210">Nov 22</text><text x="138.5" y="210">Nov 24</text><text x="236.9" y="210">Nov 26</text><text x="335.4" y="210">Nov 28</text><text x="433.8" y="210">Nov 30</text><text x="532.3" y="210">Dec 2</text><text x="630.8" y="210">Dec 4</text></g>
+        <path d="M40,156 L89.2,156 L138.5,156 L187.7,156 L236.9,173 L286.2,139 L335.4,105 L384.6,139 L433.8,139 L483.1,105 L532.3,122 L581.5,122 L630.8,88 L680,20 L680,190 L40,190 Z" fill="url(#g1)" />
+        <polyline points="40,156 89.2,156 138.5,156 187.7,156 236.9,173 286.2,139 335.4,105 384.6,139 433.8,139 483.1,105 532.3,122 581.5,122 630.8,88 680,20" fill="none" stroke="var(--chart-1)" stroke-width="2.5" stroke-linejoin="round" />
+        <path d="M40,156 L89.2,173 L138.5,190 L187.7,156 L236.9,156 L286.2,122 L335.4,173 L384.6,173 L433.8,139 L483.1,122 L532.3,156 L581.5,139 L630.8,156 L680,139 L680,190 L40,190 Z" fill="url(#g2)" />
+        <polyline points="40,156 89.2,173 138.5,190 187.7,156 236.9,156 286.2,122 335.4,173 384.6,173 433.8,139 483.1,122 532.3,156 581.5,139 630.8,156 680,139" fill="none" stroke="var(--chart-2)" stroke-width="2.5" stroke-linejoin="round" />
+        <!-- sample tooltip -->
+        <line x1="630.8" x2="630.8" y1="20" y2="190" stroke="var(--muted-foreground)" stroke-dasharray="2 3" />
+        <circle cx="630.8" cy="88" r="4.5" fill="var(--card)" stroke="var(--chart-1)" stroke-width="2.5" /><circle cx="630.8" cy="156" r="4.5" fill="var(--card)" stroke="var(--chart-2)" stroke-width="2.5" />
+        <g transform="translate(500,30)">
+          <rect width="120" height="62" rx="8" fill="var(--popover)" stroke="var(--border)" />
+          <text x="12" y="20" font-size="11" font-weight="600" fill="var(--foreground)">Fri, Dec 4</text>
+          <circle cx="16" cy="36" r="3.5" fill="var(--chart-1)" /><text x="26" y="40" font-size="11" fill="currentColor">Created</text><text x="108" y="40" font-size="11" font-weight="600" text-anchor="end" fill="var(--foreground)">6</text>
+          <circle cx="16" cy="51" r="3.5" fill="var(--chart-2)" /><text x="26" y="55" font-size="11" fill="currentColor">Resolved</text><text x="108" y="55" font-size="11" font-weight="600" text-anchor="end" fill="var(--foreground)">2</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="card p-5">
+      <h3 class="text-base font-semibold">Status distribution</h3><p class="text-xs text-muted-foreground">All tickets</p>
+      <div class="relative mt-4 flex items-center justify-center">
+        <svg viewBox="0 0 160 160" class="size-44 -rotate-90">
+          <circle cx="80" cy="80" r="60" fill="none" stroke="var(--muted)" stroke-width="18" />
+          <circle cx="80" cy="80" r="60" fill="none" stroke="var(--status-open-dot)" stroke-width="18" stroke-dasharray="22.62 376.99" stroke-dashoffset="0" />
+          <circle cx="80" cy="80" r="60" fill="none" stroke="var(--status-in-progress-dot)" stroke-width="18" stroke-dasharray="32.67 376.99" stroke-dashoffset="-22.62" />
+          <circle cx="80" cy="80" r="60" fill="none" stroke="var(--status-waiting-dot)" stroke-width="18" stroke-dasharray="2.51 376.99" stroke-dashoffset="-55.29" />
+          <circle cx="80" cy="80" r="60" fill="none" stroke="var(--status-resolved-dot)" stroke-width="18" stroke-dasharray="75.40 376.99" stroke-dashoffset="-57.80" />
+          <circle cx="80" cy="80" r="60" fill="none" stroke="var(--status-closed-dot)" stroke-width="18" stroke-dasharray="218.65 376.99" stroke-dashoffset="-133.20" />
+          <circle cx="80" cy="80" r="60" fill="none" stroke="var(--status-cancelled-dot)" stroke-width="18" stroke-dasharray="25.13 376.99" stroke-dashoffset="-351.85" />
+        </svg>
+        <div class="absolute text-center"><div class="text-2xl font-bold tabular">150</div><div class="text-xs text-muted-foreground">total tickets</div></div>
+      </div>
+      <div class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+        <div class="flex items-center gap-2"><span class="size-2 rounded-full bg-status-open-dot"></span>Open<span class="ml-auto font-semibold tabular">9</span></div>
+        <div class="flex items-center gap-2"><span class="size-2 rounded-full bg-status-in-progress-dot"></span>In Progress<span class="ml-auto font-semibold tabular">13</span></div>
+        <div class="flex items-center gap-2"><span class="size-2 rounded-full bg-status-waiting-dot"></span>Waiting<span class="ml-auto font-semibold tabular">1</span></div>
+        <div class="flex items-center gap-2"><span class="size-2 rounded-full bg-status-resolved-dot"></span>Resolved<span class="ml-auto font-semibold tabular">30</span></div>
+        <div class="flex items-center gap-2"><span class="size-2 rounded-full bg-status-closed-dot"></span>Closed<span class="ml-auto font-semibold tabular">87</span></div>
+        <div class="flex items-center gap-2"><span class="size-2 rounded-full bg-status-cancelled-dot"></span>Cancelled<span class="ml-auto font-semibold tabular">10</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-6 grid gap-6 xl:grid-cols-3">
+    <div class="card p-5 xl:col-span-2">
+      <h3 class="text-base font-semibold">Tickets by category</h3><p class="text-xs text-muted-foreground">Categories with the most reports</p>
+      <div class="mt-5 space-y-3" id="cat-bars"></div>
+    </div>
+    <div class="card p-5">
+      <h3 class="text-base font-semibold">Active tickets by priority</h3><p class="text-xs text-muted-foreground">23 active tickets</p>
+      <div class="mt-5 space-y-4">
+        <div><div class="flex items-center justify-between"><span data-priority="URGENT"></span><span class="font-semibold tabular">4</span></div><div class="mt-1.5 h-2 rounded-full bg-muted"><div class="h-full rounded-full bg-priority-urgent" style="width:17%"></div></div></div>
+        <div><div class="flex items-center justify-between"><span data-priority="HIGH"></span><span class="font-semibold tabular">5</span></div><div class="mt-1.5 h-2 rounded-full bg-muted"><div class="h-full rounded-full bg-priority-high" style="width:22%"></div></div></div>
+        <div><div class="flex items-center justify-between"><span data-priority="MEDIUM"></span><span class="font-semibold tabular">7</span></div><div class="mt-1.5 h-2 rounded-full bg-muted"><div class="h-full rounded-full bg-priority-medium" style="width:30%"></div></div></div>
+        <div><div class="flex items-center justify-between"><span data-priority="LOW"></span><span class="font-semibold tabular">7</span></div><div class="mt-1.5 h-2 rounded-full bg-muted"><div class="h-full rounded-full bg-priority-low" style="width:30%"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mt-6 overflow-hidden">
+    <div class="flex items-center justify-between p-5"><div><h3 class="text-base font-semibold">Agent performance</h3><p class="text-xs text-muted-foreground">Sorted by resolved tickets</p></div></div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[720px] text-sm whitespace-nowrap">
+        <thead class="border-y bg-muted/50 text-left text-muted-foreground"><tr class="overline"><th class="px-5 py-2.5">Agent</th><th class="px-5 py-2.5 text-right">Active</th><th class="px-5 py-2.5 text-right">Resolved</th><th class="px-5 py-2.5 text-right">Avg. time</th><th class="px-5 py-2.5">SLA compliance</th><th class="px-5 py-2.5 text-right">Rating</th></tr></thead>
+        <tbody class="divide-y" id="agent-rows"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= TICKET LIST -->
+<section class="screen" data-screen="tickets" data-menu="tickets" data-crumb="Tickets">
+  <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div><h1 class="text-2xl font-bold tracking-tight">All Tickets</h1><p class="mt-1 text-muted-foreground">Manage and track every helpdesk ticket.</p></div>
+    <div class="flex gap-2"><button class="btn btn-outline"><i data-lucide="download" class="size-4"></i>Export CSV</button></div>
+  </div>
+
+  <div class="mt-6 flex gap-1 overflow-x-auto border-b text-sm">
+    <button class="flex items-center gap-2 border-b-2 border-transparent px-3 py-2.5 font-medium text-muted-foreground hover:text-foreground">All <span class="rounded-full bg-muted px-1.5 text-xs">150</span></button>
+    <button class="flex items-center gap-2 border-b-2 border-primary px-3 py-2.5 font-semibold text-primary">Active <span class="rounded-full bg-accent px-1.5 text-xs text-accent-foreground">23</span></button>
+    <button class="flex items-center gap-2 border-b-2 border-transparent px-3 py-2.5 font-medium text-muted-foreground hover:text-foreground">Assigned to me <span class="rounded-full bg-muted px-1.5 text-xs">2</span></button>
+    <button class="flex items-center gap-2 border-b-2 border-transparent px-3 py-2.5 font-medium text-muted-foreground hover:text-foreground">Unassigned <span class="rounded-full bg-muted px-1.5 text-xs">5</span></button>
+    <button class="flex items-center gap-2 border-b-2 border-transparent px-3 py-2.5 font-medium text-muted-foreground hover:text-foreground">Overdue <span class="rounded-full bg-danger-soft px-1.5 text-xs text-destructive">15</span></button>
+  </div>
+
+  <div class="mt-4 flex flex-wrap items-center gap-2">
+    <div class="relative w-full sm:w-72"><i data-lucide="search" class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"></i><input class="input pl-9" placeholder="Search code, title, description…" /></div>
+    <button class="btn btn-outline btn-sm border-dashed"><i data-lucide="circle-dot" class="size-3.5"></i>Status<span class="rounded bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">3</span></button>
+    <button class="btn btn-outline btn-sm border-dashed"><i data-lucide="signal" class="size-3.5"></i>Priority</button>
+    <button class="btn btn-outline btn-sm border-dashed"><i data-lucide="tag" class="size-3.5"></i>Category</button>
+    <button class="btn btn-outline btn-sm border-dashed"><i data-lucide="user-round" class="size-3.5"></i>Assignee</button>
+    <button class="btn btn-outline btn-sm border-dashed"><i data-lucide="calendar" class="size-3.5"></i>Created date</button>
+    <button class="btn btn-ghost btn-sm text-muted-foreground">Reset<i data-lucide="x" class="size-3.5"></i></button>
+    <button class="btn btn-outline btn-sm ml-auto"><i data-lucide="settings-2" class="size-3.5"></i>Columns</button>
+  </div>
+
+  <div class="card mt-4 overflow-hidden">
+    <div class="h-0.5 w-full overflow-hidden bg-muted"><div class="h-full w-1/3 animate-pulse bg-primary"></div></div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[980px] text-sm">
+        <thead class="border-b bg-muted/50 text-left text-muted-foreground">
+          <tr class="overline">
+            <th class="px-4 py-2.5"><button class="inline-flex items-center gap-1 hover:text-foreground">Code<i data-lucide="chevrons-up-down" class="size-3"></i></button></th>
+            <th class="px-4 py-2.5">Title</th><th class="px-4 py-2.5">Status</th>
+            <th class="px-4 py-2.5"><button class="inline-flex items-center gap-1 hover:text-foreground">Priority<i data-lucide="chevrons-up-down" class="size-3"></i></button></th>
+            <th class="hidden px-4 py-2.5 2xl:table-cell">Requester</th><th class="px-4 py-2.5">Assignee</th>
+            <th class="px-4 py-2.5"><button class="inline-flex items-center gap-1 hover:text-foreground">SLA<i data-lucide="chevrons-up-down" class="size-3"></i></button></th>
+            <th class="px-4 py-2.5"><button class="inline-flex items-center gap-1 text-foreground">Created<i data-lucide="arrow-down" class="size-3"></i></button></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y" id="ticket-rows"></tbody>
+      </table>
+    </div>
+    <div class="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <span class="text-muted-foreground">Showing <b class="text-foreground">1–10</b> of <b class="text-foreground">23</b> tickets</span>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 text-muted-foreground">Rows<button class="btn btn-outline btn-sm">10<i data-lucide="chevron-down" class="size-3.5"></i></button></div>
+        <div class="flex items-center gap-1">
+          <button class="btn btn-outline btn-sm btn-icon size-8 opacity-50" aria-label="Previous"><i data-lucide="chevron-left" class="size-4"></i></button>
+          <button class="btn btn-primary btn-sm size-8 px-0">1</button><button class="btn btn-ghost btn-sm size-8 px-0">2</button><button class="btn btn-ghost btn-sm size-8 px-0">3</button>
+          <button class="btn btn-outline btn-sm btn-icon size-8" aria-label="Next"><i data-lucide="chevron-right" class="size-4"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= DETAIL -->
+<section class="screen" data-screen="detail" data-menu="tickets" data-crumb="Tickets|FXD-2612-0030">
+  <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <button class="group inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 font-mono text-xs font-medium">FXD-2612-0030<i data-lucide="copy" class="size-3 text-muted-foreground"></i></button>
+        <span data-status="IN_PROGRESS"></span><span data-priority="HIGH"></span>
+      </div>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight">VPN won't connect from home</h1>
+      <p class="mt-1 text-muted-foreground">Opened by <b class="font-semibold text-foreground">Ryan Brooks</b> (Sales) · 5 hours ago</p>
+    </div>
+    <div class="flex shrink-0 flex-wrap gap-2">
+      <button class="btn btn-outline"><i data-lucide="pause" class="size-4"></i>Mark as waiting</button>
+      <button class="btn btn-success"><i data-lucide="check" class="size-4"></i>Mark as resolved</button>
+      <button class="btn btn-outline btn-icon" aria-label="More actions"><i data-lucide="ellipsis" class="size-4"></i></button>
+    </div>
+  </div>
+
+  <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div class="space-y-6">
+      <div class="card p-6">
+        <h3 class="overline text-muted-foreground">Description</h3>
+        <p class="mt-3 text-base leading-relaxed">When working from home, the office VPN fails to connect with <i>"authentication failed"</i> even though my password is correct. I already tried restarting my laptop and switching to my phone's hotspot — same result.<br /><br />I need ERP access to enter orders this afternoon.</p>
+        <div class="mt-6 flex items-center justify-between"><h3 class="overline text-muted-foreground">Attachments (2)</h3><button class="btn btn-ghost btn-sm text-primary"><i data-lucide="paperclip" class="size-3.5"></i>Add attachment</button></div>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+          <div class="group flex items-center gap-3 rounded-lg border p-2.5 hover:bg-accent/50">
+            <div class="flex size-12 items-center justify-center rounded-md bg-gradient-to-br from-[#dce7ff] to-[#bcd0ff] text-[#1d3fba]"><i data-lucide="image" class="size-5"></i></div>
+            <div class="min-w-0 flex-1"><div class="truncate font-medium">screenshot-vpn-error.png</div><div class="text-xs text-muted-foreground">245 KB · Ryan Brooks</div></div>
+            <button class="btn btn-ghost btn-icon size-8 opacity-0 group-hover:opacity-100" aria-label="Delete attachment"><i data-lucide="trash-2" class="size-4"></i></button>
+          </div>
+          <div class="group flex items-center gap-3 rounded-lg border p-2.5 hover:bg-accent/50">
+            <div class="flex size-12 items-center justify-center rounded-md bg-danger-soft text-destructive"><i data-lucide="file-text" class="size-5"></i></div>
+            <div class="min-w-0 flex-1"><div class="truncate font-medium">vpn-guide-v5.pdf</div><div class="text-xs text-muted-foreground">1.2 MB · Ben Carter</div></div>
+            <button class="btn btn-ghost btn-icon size-8 opacity-0 group-hover:opacity-100" aria-label="Delete attachment"><i data-lucide="trash-2" class="size-4"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex gap-1 border-b px-4 text-sm">
+          <button class="flex items-center gap-2 border-b-2 border-primary px-3 py-3 font-semibold text-primary"><i data-lucide="messages-square" class="size-4"></i>Conversation <span class="rounded-full bg-accent px-1.5 text-xs">3</span></button>
+          <button class="flex items-center gap-2 border-b-2 border-transparent px-3 py-3 font-medium text-muted-foreground"><i data-lucide="history" class="size-4"></i>Activity</button>
+        </div>
+        <div class="space-y-5 p-6">
+          <div class="flex gap-3">
+            <span data-avatar="Ben Carter" data-size="36"></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2"><b>Ben Carter</b><span class="rounded bg-status-in-progress-bg px-1.5 py-0.5 text-[10px] font-semibold text-status-in-progress-fg">IT AGENT</span><span class="text-xs text-muted-foreground">4 hours ago</span></div>
+              <div class="mt-1.5 rounded-lg border bg-card p-3.5 text-[15px] leading-relaxed">Hi Ryan, thanks for the report. Could you share the installed VPN app version and a screenshot of the error message?</div>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <span data-avatar="Ben Carter" data-size="36"></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2"><b>Ben Carter</b><span class="text-xs text-muted-foreground">3 hours ago</span></div>
+              <div class="mt-1.5 rounded-lg border border-warning/30 bg-warning-soft p-3.5 text-[15px] leading-relaxed">
+                <div class="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-warning"><i data-lucide="lock" class="size-3.5"></i>Internal note — not visible to the requester</div>
+                The user's VPN certificate probably expired after last week's AD password reset. Check the VPN admin portal.
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <span data-avatar="Ryan Brooks" data-size="36"></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2"><b>Ryan Brooks</b><span class="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">REQUESTER</span><span class="text-xs text-muted-foreground">3 hours ago</span></div>
+              <div class="mt-1.5 rounded-lg border bg-card p-3.5 text-[15px] leading-relaxed">It's version 5.2.1. I've attached a screenshot of the error 🙏</div>
+            </div>
+          </div>
+          <!-- optimistic pending -->
+          <div class="flex gap-3 opacity-60">
+            <span data-avatar="Diana Lee" data-size="36"></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2"><b>Diana Lee</b><span class="flex items-center gap-1 text-xs text-muted-foreground"><i data-lucide="loader-circle" class="size-3 animate-spin"></i>Sending…</span></div>
+              <div class="mt-1.5 rounded-lg border bg-card p-3.5 text-[15px]">The certificate has been renewed — please try connecting again.</div>
+            </div>
+          </div>
+        </div>
+        <div class="border-t p-4">
+          <div class="rounded-lg border bg-background focus-within:ring-2 focus-within:ring-ring/40">
+            <textarea class="block min-h-20 w-full resize-none rounded-t-lg bg-transparent p-3 text-sm placeholder:text-muted-foreground focus:outline-none" placeholder="Write a reply…"></textarea>
+            <div class="flex flex-wrap items-center gap-3 border-t px-3 py-2">
+              <label class="flex items-center gap-2 text-sm"><span class="relative inline-flex h-5 w-9 items-center rounded-full bg-input"><span class="absolute left-0.5 size-4 rounded-full bg-white shadow"></span></span><i data-lucide="lock" class="size-3.5 text-muted-foreground"></i>Internal note</label>
+              <span class="ml-auto hidden text-xs text-muted-foreground sm:inline"><kbd class="rounded border px-1 font-mono">Ctrl</kbd> + <kbd class="rounded border px-1 font-mono">Enter</kbd> to send</span>
+              <button class="btn btn-primary btn-sm"><i data-lucide="send-horizontal" class="size-3.5"></i>Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Aside -->
+    <aside class="space-y-4 xl:sticky xl:top-[121px] xl:self-start">
+      <div class="card p-5">
+        <div class="flex items-center justify-between"><h3 class="overline text-muted-foreground">SLA</h3><span class="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success"><i data-lucide="clock" class="size-3"></i>On track</span></div>
+        <div class="mt-3 text-2xl font-bold tracking-tight tabular">3 hours 2 minutes left</div>
+        <div class="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-sla-on-track" style="width:62%"></div></div>
+        <div class="mt-2 flex justify-between text-xs text-muted-foreground"><span>62% of time used</span><span>Target 8 hours</span></div>
+        <div class="mt-3 text-xs text-muted-foreground">Due: <b class="text-foreground">Dec 5, 2026, 5:40 PM</b></div>
+      </div>
+
+      <div class="card divide-y">
+        <div class="p-4">
+          <div class="mb-2 flex items-center justify-between"><span class="text-xs font-medium text-muted-foreground">Assignee</span><button class="text-xs font-medium text-primary hover:underline">Assign to me</button></div>
+          <button class="flex w-full items-center gap-2.5 rounded-md border px-2.5 py-2 text-left hover:bg-accent"><span data-avatar="Ben Carter" data-size="24"></span><span class="font-medium">Ben Carter</span><span class="ml-auto text-xs text-muted-foreground">3 active</span><i data-lucide="chevrons-up-down" class="size-4 text-muted-foreground"></i></button>
+        </div>
+        <div class="p-4">
+          <div class="mb-2 text-xs font-medium text-muted-foreground">Priority</div>
+          <button class="flex w-full items-center rounded-md border px-2.5 py-2 hover:bg-accent"><span data-priority="HIGH"></span><i data-lucide="chevron-down" class="ml-auto size-4 text-muted-foreground"></i></button>
+          <p class="mt-1.5 text-[11px] text-muted-foreground">Changing the priority recalculates the SLA due date.</p>
+        </div>
+        <div class="p-4">
+          <div class="mb-2 text-xs font-medium text-muted-foreground">Category</div>
+          <span data-cat="Network & Internet" data-style="icon"></span>
+        </div>
+        <div class="p-4">
+          <div class="mb-2 text-xs font-medium text-muted-foreground">Requester</div>
+          <div class="flex items-center gap-3"><span data-avatar="Ryan Brooks" data-size="40"></span><div class="min-w-0 leading-tight"><div class="font-semibold">Ryan Brooks</div><div class="text-xs text-muted-foreground">Sales</div></div></div>
+          <div class="mt-3 space-y-1.5 text-xs text-muted-foreground">
+            <div class="flex items-center gap-2"><i data-lucide="mail" class="size-3.5"></i>ryan@fixdesk.test</div>
+            <div class="flex items-center gap-2"><i data-lucide="phone" class="size-3.5"></i>+1 555 0142</div>
+          </div>
+        </div>
+        <div class="space-y-2.5 p-4 text-xs">
+          <div class="flex justify-between"><span class="text-muted-foreground">Created</span><span class="font-medium">Dec 5, 2026, 9:40 AM</span></div>
+          <div class="flex justify-between"><span class="text-muted-foreground">First response</span><span class="font-medium">9:52 AM <span class="text-success">(12m)</span></span></div>
+          <div class="flex justify-between"><span class="text-muted-foreground">Resolved</span><span class="font-medium text-muted-foreground">—</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ======================================================================= NEW TICKET -->
+<section class="screen" data-screen="new" data-menu="tickets" data-crumb="Tickets|New ticket">
+  <div><h1 class="text-2xl font-bold tracking-tight">Create a new ticket</h1><p class="mt-1 text-muted-foreground">Describe your issue and the IT team will take it from there.</p></div>
+  <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div class="card space-y-6 p-6">
+      <div class="space-y-1.5">
+        <div class="flex justify-between"><label class="label">Title <span class="text-destructive">*</span></label><span class="text-xs text-muted-foreground tabular">27/120</span></div>
+        <input class="input" value="Wireless mouse not detected" />
+      </div>
+      <div class="space-y-1.5">
+        <label class="label">Category <span class="text-destructive">*</span></label>
+        <button class="input flex items-center gap-2 text-left"><span class="flex size-5 items-center justify-center rounded" style="background:#6366F11f;color:#6366F1"><i data-lucide="monitor" class="size-3.5"></i></span>Hardware<i data-lucide="chevron-down" class="ml-auto size-4 text-muted-foreground"></i></button>
+      </div>
+      <div class="space-y-2">
+        <label class="label">Priority <span class="text-destructive">*</span></label>
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <label class="cursor-pointer rounded-lg border p-3.5 hover:bg-accent/50"><div class="flex items-center justify-between"><span data-priority="LOW"></span><span class="size-4 rounded-full border-2 border-input"></span></div><p class="mt-2 text-xs text-muted-foreground">Doesn't block my work</p><p class="mt-2 text-xs font-medium">Target 72 hours</p></label>
+          <label class="cursor-pointer rounded-lg border-2 border-primary bg-accent/60 p-3.5 ring-4 ring-primary/10"><div class="flex items-center justify-between"><span data-priority="MEDIUM"></span><span class="flex size-4 items-center justify-center rounded-full border-2 border-primary"><span class="size-2 rounded-full bg-primary"></span></span></div><p class="mt-2 text-xs text-muted-foreground">Partially blocks my work</p><p class="mt-2 text-xs font-medium">Target 24 hours</p></label>
+          <label class="cursor-pointer rounded-lg border p-3.5 hover:bg-accent/50"><div class="flex items-center justify-between"><span data-priority="HIGH"></span><span class="size-4 rounded-full border-2 border-input"></span></div><p class="mt-2 text-xs text-muted-foreground">My work is blocked</p><p class="mt-2 text-xs font-medium">Target 8 hours</p></label>
+          <label class="cursor-pointer rounded-lg border p-3.5 hover:bg-accent/50"><div class="flex items-center justify-between"><span data-priority="URGENT"></span><span class="size-4 rounded-full border-2 border-input"></span></div><p class="mt-2 text-xs text-muted-foreground">Affects many people / operations</p><p class="mt-2 text-xs font-medium">Target 4 hours</p></label>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="flex justify-between"><label class="label">Description <span class="text-destructive">*</span></label><span class="text-xs text-destructive tabular">11/5000</span></div>
+        <textarea class="input h-32 resize-none border-destructive py-2 focus:border-destructive focus:ring-destructive/30" aria-invalid="true">Mouse dead.</textarea>
+        <p class="text-xs text-destructive">Description must be at least 20 characters</p>
+      </div>
+      <div class="space-y-2">
+        <label class="label">Attachments <span class="font-normal text-muted-foreground">(optional)</span></label>
+        <div class="flex flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-8 text-center hover:border-primary/50 hover:bg-accent/40">
+          <div class="flex size-11 items-center justify-center rounded-full bg-muted"><i data-lucide="cloud-upload" class="size-5 text-muted-foreground"></i></div>
+          <p class="mt-3 font-medium"><span class="text-primary">Click to browse</span> or drag files here</p>
+          <p class="mt-1 text-xs text-muted-foreground">PNG, JPG, WEBP, PDF · max 5 MB · up to 5 files</p>
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center gap-3 rounded-md border p-2.5"><div class="flex size-9 items-center justify-center rounded bg-accent text-primary"><i data-lucide="image" class="size-4"></i></div><div class="min-w-0 flex-1"><div class="flex justify-between text-sm"><span class="truncate font-medium">mouse-photo.jpg</span><span class="text-xs text-muted-foreground">64%</span></div><div class="mt-1.5 h-1.5 rounded-full bg-muted"><div class="h-full rounded-full bg-primary" style="width:64%"></div></div></div></div>
+          <div class="flex items-center gap-3 rounded-md border p-2.5"><div class="flex size-9 items-center justify-center rounded bg-danger-soft text-destructive"><i data-lucide="file-text" class="size-4"></i></div><div class="min-w-0 flex-1"><div class="truncate text-sm font-medium">purchase-receipt.pdf</div><div class="text-xs text-muted-foreground">312 KB</div></div><i data-lucide="circle-check" class="size-4 text-success"></i><button class="btn btn-ghost btn-icon size-7" aria-label="Remove"><i data-lucide="x" class="size-4"></i></button></div>
+          <div class="flex items-center gap-3 rounded-md border border-destructive/40 bg-danger-soft p-2.5"><div class="flex size-9 items-center justify-center rounded bg-card text-destructive"><i data-lucide="file-x" class="size-4"></i></div><div class="min-w-0 flex-1"><div class="truncate text-sm font-medium">log-error.txt</div><div class="text-xs text-destructive">Unsupported file type</div></div><button class="btn btn-ghost btn-icon size-7" aria-label="Remove"><i data-lucide="x" class="size-4"></i></button></div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t pt-5"><button class="btn btn-outline">Cancel</button><button class="btn btn-primary"><i data-lucide="send" class="size-4"></i>Create ticket</button></div>
+    </div>
+    <aside class="space-y-4">
+      <div class="card p-5">
+        <div class="flex items-center gap-2"><div class="flex size-8 items-center justify-center rounded-md bg-warning-soft text-warning"><i data-lucide="lightbulb" class="size-4"></i></div><h3 class="font-semibold">Tips for faster fixes</h3></div>
+        <ul class="mt-4 space-y-3 text-sm text-muted-foreground">
+          <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 size-4 shrink-0 text-success"></i><span>Be specific: <em>"2nd floor printer keeps jamming"</em>, not <em>"Printer broken"</em>.</span></li>
+          <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 size-4 shrink-0 text-success"></i>Mention when it started & what you've already tried.</li>
+          <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 size-4 shrink-0 text-success"></i>Attach a screenshot of the error message.</li>
+          <li class="flex gap-2"><i data-lucide="check" class="mt-0.5 size-4 shrink-0 text-success"></i>Pick the priority based on impact, not personal urgency.</li>
+        </ul>
+      </div>
+      <div class="card flex items-start gap-3 bg-info-soft p-4 text-sm"><i data-lucide="info" class="mt-0.5 size-4 shrink-0 text-info"></i><p>You'll get a notification whenever your ticket is updated.</p></div>
+    </aside>
+  </div>
+</section>
+
+<!-- ======================================================================= BOARD -->
+<section class="screen" data-screen="board" data-menu="board" data-crumb="Board">
+  <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div><h1 class="text-2xl font-bold tracking-tight">Board</h1><p class="mt-1 text-muted-foreground">Drag a card to change the ticket status.</p></div>
+    <div class="flex gap-2"><button class="btn btn-outline btn-sm border-dashed"><i data-lucide="user-round" class="size-3.5"></i>Assignee: All</button><button class="btn btn-outline btn-sm border-dashed"><i data-lucide="signal" class="size-3.5"></i>Priority</button></div>
+  </div>
+  <div class="mt-6 grid gap-4 overflow-x-auto pb-4 md:grid-cols-2 xl:grid-cols-4" id="board"></div>
+</section>
+
+<!-- ======================================================================= USERS -->
+<section class="screen" data-screen="users" data-menu="users" data-crumb="Admin|Users">
+  <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div><h1 class="text-2xl font-bold tracking-tight">Users</h1><p class="mt-1 text-muted-foreground">Manage employee, agent, and admin accounts.</p></div>
+    <button class="btn btn-primary"><i data-lucide="user-plus" class="size-4"></i>Add user</button>
+  </div>
+  <div class="mt-6 flex flex-wrap items-center gap-2">
+    <div class="relative w-full sm:w-72"><i data-lucide="search" class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"></i><input class="input pl-9" placeholder="Search name, email, department…" /></div>
+    <button class="btn btn-outline btn-sm border-dashed"><i data-lucide="shield" class="size-3.5"></i>Role</button>
+    <button class="btn btn-outline btn-sm border-dashed"><i data-lucide="toggle-right" class="size-3.5"></i>Status</button>
+  </div>
+  <div class="card mt-4 overflow-x-auto">
+    <table class="w-full min-w-[860px] text-sm">
+      <thead class="border-b bg-muted/50 text-left text-muted-foreground"><tr class="overline"><th class="px-4 py-2.5">User</th><th class="px-4 py-2.5">Role</th><th class="px-4 py-2.5">Department</th><th class="px-4 py-2.5">Last login</th><th class="px-4 py-2.5">Active</th><th class="px-4 py-2.5"></th></tr></thead>
+      <tbody class="divide-y" id="user-rows"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ======================================================================= COMPONENTS -->
+<section class="screen" data-screen="components" data-menu="" data-crumb="Components">
+  <h1 class="text-2xl font-bold tracking-tight">Components & Tokens</h1>
+  <p class="mt-1 text-muted-foreground">Visual reference for shared components. Implement them in <code class="font-mono text-xs">components/shared</code>.</p>
+
+  <div class="mt-6 grid gap-6 xl:grid-cols-2">
+    <div class="card p-6">
+      <h3 class="font-semibold">Brand & semantic colors</h3>
+      <div class="mt-4 flex overflow-hidden rounded-md" id="brand-scale"></div>
+      <div class="mt-4 grid grid-cols-3 gap-3 text-xs sm:grid-cols-6">
+        <div><div class="h-10 rounded-md bg-primary"></div><div class="mt-1 font-medium">primary</div></div>
+        <div><div class="h-10 rounded-md bg-success"></div><div class="mt-1 font-medium">success</div></div>
+        <div><div class="h-10 rounded-md bg-warning"></div><div class="mt-1 font-medium">warning</div></div>
+        <div><div class="h-10 rounded-md bg-destructive"></div><div class="mt-1 font-medium">destructive</div></div>
+        <div><div class="h-10 rounded-md bg-info"></div><div class="mt-1 font-medium">info</div></div>
+        <div><div class="h-10 rounded-md bg-sidebar"></div><div class="mt-1 font-medium">sidebar</div></div>
+      </div>
+    </div>
+    <div class="card p-6">
+      <h3 class="font-semibold">Typography — Plus Jakarta Sans</h3>
+      <div class="mt-4 space-y-2">
+        <div class="text-3xl font-bold tracking-tight">Display 30 · 1,234</div>
+        <div class="text-2xl font-bold tracking-tight">H1 Page title 24</div>
+        <div class="text-xl font-semibold">H2 Section title 20</div>
+        <div class="text-base font-semibold">H3 Card title 16</div>
+        <div>Body 14 — default app text.</div>
+        <div class="text-xs font-medium text-muted-foreground">Caption 12 — metadata</div>
+        <div class="overline text-muted-foreground">Overline 11</div>
+        <div class="font-mono text-sm">FXD-2612-0030 · JetBrains Mono</div>
+      </div>
+    </div>
+
+    <div class="card p-6">
+      <h3 class="font-semibold">Button</h3>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button class="btn btn-primary">Primary</button><button class="btn btn-secondary">Secondary</button><button class="btn btn-outline">Outline</button><button class="btn btn-ghost">Ghost</button><button class="btn btn-success"><i data-lucide="check" class="size-4"></i>Success</button><button class="btn btn-destructive"><i data-lucide="trash-2" class="size-4"></i>Destructive</button>
+      </div>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <button class="btn btn-primary btn-sm">Small</button><button class="btn btn-primary">Default</button><button class="btn btn-primary h-10 px-5">Large</button><button class="btn btn-primary opacity-60" disabled><i data-lucide="loader-circle" class="size-4 animate-spin"></i>Saving…</button><button class="btn btn-outline btn-icon" aria-label="Example"><i data-lucide="settings" class="size-4"></i></button>
+      </div>
+    </div>
+    <div class="card p-6">
+      <h3 class="font-semibold">StatusBadge · PriorityIndicator · SlaIndicator · Role</h3>
+      <div class="mt-4 flex flex-wrap gap-2"><span data-status="OPEN"></span><span data-status="IN_PROGRESS"></span><span data-status="WAITING"></span><span data-status="RESOLVED"></span><span data-status="CLOSED"></span><span data-status="CANCELLED"></span></div>
+      <div class="mt-4 flex flex-wrap gap-5"><span data-priority="LOW"></span><span data-priority="MEDIUM"></span><span data-priority="HIGH"></span><span data-priority="URGENT"></span></div>
+      <div class="mt-4 flex flex-wrap gap-5"><span data-sla="ON_TRACK" data-text="5h 20m left"></span><span data-sla="AT_RISK" data-text="45m left"></span><span data-sla="BREACHED" data-text="Overdue by 3h 10m"></span><span data-sla="MET" data-text="Met"></span><span data-sla="N/A" data-text="—"></span></div>
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <span class="rounded bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-accent-foreground">Admin</span><span class="rounded bg-status-in-progress-bg px-1.5 py-0.5 text-[11px] font-semibold text-status-in-progress-fg">IT Agent</span><span class="rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">Employee</span>
+        <span class="ml-3 flex -space-x-2"><span data-avatar="Ben Carter" data-size="32" class="ring-2 ring-card rounded-full"></span><span data-avatar="Sarah Kim" data-size="32" class="ring-2 ring-card rounded-full"></span><span data-avatar="Andre Silva" data-size="32" class="ring-2 ring-card rounded-full"></span><span data-avatar="Yusuf Rahman" data-size="32" class="ring-2 ring-card rounded-full"></span></span>
+      </div>
+    </div>
+
+    <div class="card space-y-4 p-6">
+      <h3 class="font-semibold">Form field</h3>
+      <div class="space-y-1.5"><label class="label">Default</label><input class="input" placeholder="Placeholder" /><p class="text-xs text-muted-foreground">Gray helper text.</p></div>
+      <div class="space-y-1.5"><label class="label">Focus</label><input class="input border-ring ring-2 ring-ring/40" value="Typing…" /></div>
+      <div class="space-y-1.5"><label class="label">Email <span class="text-destructive">*</span></label><input class="input border-destructive" value="ben@" aria-invalid="true" /><p class="text-xs text-destructive">Invalid email format</p></div>
+      <div class="space-y-1.5"><label class="label text-muted-foreground">Disabled</label><input class="input cursor-not-allowed opacity-60" value="admin@fixdesk.test" disabled /></div>
+    </div>
+    <div class="card space-y-3 p-6">
+      <h3 class="font-semibold">Alert & Toast</h3>
+      <div class="flex gap-2 rounded-md border border-info/30 bg-info-soft p-3 text-sm"><i data-lucide="info" class="mt-0.5 size-4 shrink-0 text-info"></i><div><b>Info.</b> Server is busy. Retrying automatically…</div></div>
+      <div class="flex gap-2 rounded-md border border-warning/30 bg-warning-soft p-3 text-sm"><i data-lucide="triangle-alert" class="mt-0.5 size-4 shrink-0 text-warning"></i><div><b>Heads up.</b> 1 attachment failed to upload.</div></div>
+      <div class="flex gap-2 rounded-md border border-destructive/30 bg-danger-soft p-3 text-sm text-destructive"><i data-lucide="circle-alert" class="mt-0.5 size-4 shrink-0"></i><div>Couldn't load tickets. <a class="font-semibold underline">Try again</a></div></div>
+      <div class="ml-auto w-full max-w-sm rounded-lg border bg-popover p-4 shadow-lg"><div class="flex gap-3"><i data-lucide="circle-check" class="mt-0.5 size-5 text-success"></i><div><div class="font-semibold">Ticket FXD-2612-0031 created</div><div class="text-xs text-muted-foreground">The IT team will be on it shortly.</div></div></div></div>
+    </div>
+
+    <div class="card p-6">
+      <h3 class="font-semibold">EmptyState</h3>
+      <div class="mt-4 flex flex-col items-center rounded-lg border border-dashed px-6 py-10 text-center">
+        <div class="flex size-14 items-center justify-center rounded-full bg-muted"><i data-lucide="search-x" class="size-6 text-muted-foreground"></i></div>
+        <div class="mt-4 font-semibold">No matching tickets</div>
+        <p class="mt-1 max-w-[340px] text-sm text-muted-foreground">Try a different keyword or remove some filters.</p>
+        <button class="btn btn-outline btn-sm mt-4">Reset filters</button>
+      </div>
+    </div>
+    <div class="card p-6">
+      <h3 class="font-semibold">Skeleton (table)</h3>
+      <div class="mt-4 space-y-3">
+        <div class="flex items-center gap-4"><div class="h-4 w-24 animate-pulse rounded bg-muted"></div><div class="h-4 flex-1 animate-pulse rounded bg-muted"></div><div class="h-5 w-20 animate-pulse rounded-full bg-muted"></div><div class="size-6 animate-pulse rounded-full bg-muted"></div></div>
+        <div class="flex items-center gap-4"><div class="h-4 w-24 animate-pulse rounded bg-muted"></div><div class="h-4 w-2/3 animate-pulse rounded bg-muted"></div><div class="h-5 w-20 animate-pulse rounded-full bg-muted"></div><div class="size-6 animate-pulse rounded-full bg-muted"></div></div>
+        <div class="flex items-center gap-4"><div class="h-4 w-24 animate-pulse rounded bg-muted"></div><div class="h-4 w-1/2 animate-pulse rounded bg-muted"></div><div class="h-5 w-20 animate-pulse rounded-full bg-muted"></div><div class="size-6 animate-pulse rounded-full bg-muted"></div></div>
+      </div>
+    </div>
+
+    <div class="xl:col-span-2">
+      <h3 class="font-semibold">Dialog — status change with a required note</h3>
+      <div class="mt-3 flex justify-center rounded-lg bg-slate-900/50 p-8">
+        <div class="w-full max-w-[520px] rounded-xl border bg-popover p-6 shadow-lg">
+          <div class="flex items-start gap-3">
+            <div class="flex size-10 items-center justify-center rounded-full bg-success-soft text-success"><i data-lucide="check-check" class="size-5"></i></div>
+            <div><h4 class="text-lg font-semibold">Mark ticket as resolved?</h4><p class="text-sm text-muted-foreground">The requester will be asked to confirm & leave a rating.</p></div>
+          </div>
+          <div class="mt-5 space-y-1.5"><label class="label">Resolution <span class="text-destructive">*</span></label><textarea class="input h-24 resize-none py-2" placeholder="e.g. Renewed the VPN certificate, user can connect again"></textarea><p class="text-xs text-muted-foreground">This note will appear in the ticket activity.</p></div>
+          <div class="mt-6 flex justify-end gap-2"><button class="btn btn-outline">Cancel</button><button class="btn btn-success"><i data-lucide="check" class="size-4"></i>Mark as resolved</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ======================================================================= MOBILE -->
+<section class="screen bg-muted/40" data-screen="mobile">
+  <div class="flex flex-wrap items-start justify-center gap-10 p-8">
+    <!-- phone 1 -->
+    <div class="w-[375px] overflow-hidden rounded-[2.2rem] border-[10px] border-slate-900 bg-background shadow-lg">
+      <div class="flex h-14 items-center gap-2 border-b bg-card px-3">
+        <button class="btn btn-ghost btn-icon" aria-label="Menu"><i data-lucide="menu" class="size-5"></i></button><b>My Tickets</b>
+        <button class="btn btn-ghost btn-icon relative ml-auto" aria-label="Notifications"><i data-lucide="bell" class="size-5"></i><span class="absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive"></span></button>
+      </div>
+      <div class="space-y-3 p-3">
+        <div class="relative"><i data-lucide="search" class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"></i><input class="input pl-9" placeholder="Search tickets…" /></div>
+        <div class="flex gap-2 overflow-x-auto text-xs"><span class="shrink-0 rounded-full bg-primary px-3 py-1.5 font-medium text-primary-foreground">Active · 2</span><span class="shrink-0 rounded-full border bg-card px-3 py-1.5">All</span><span class="shrink-0 rounded-full border bg-card px-3 py-1.5">Resolved</span><span class="shrink-0 rounded-full border bg-card px-3 py-1.5"><i data-lucide="sliders-horizontal" class="inline size-3"></i> Filter</span></div>
+        <div class="card p-4">
+          <div class="flex items-center justify-between"><span class="font-mono text-xs text-muted-foreground">FXD-2612-0030</span><span data-status="IN_PROGRESS"></span></div>
+          <div class="mt-2 font-semibold">VPN won't connect from home</div>
+          <div class="mt-2 flex items-center gap-3 text-xs"><span data-priority="HIGH"></span><span data-sla="ON_TRACK" data-text="3h left"></span></div>
+          <div class="mt-3 flex items-center gap-2 border-t pt-3 text-xs text-muted-foreground"><span data-avatar="Ben Carter" data-size="20"></span>Ben Carter<span class="ml-auto flex items-center gap-1"><i data-lucide="message-square" class="size-3"></i>3</span><span>5 hours ago</span></div>
+        </div>
+        <div class="card p-4">
+          <div class="flex items-center justify-between"><span class="font-mono text-xs text-muted-foreground">FXD-2612-0029</span><span data-status="WAITING"></span></div>
+          <div class="mt-2 font-semibold">Reset Windows account password</div>
+          <div class="mt-2 flex items-center gap-3 text-xs"><span data-priority="MEDIUM"></span><span data-sla="ON_TRACK" data-text="18h left"></span></div>
+          <div class="mt-2 flex items-start gap-2 rounded-md bg-warning-soft p-2 text-xs"><i data-lucide="message-circle-warning" class="mt-0.5 size-3.5 shrink-0 text-warning"></i>Agent is waiting for your reply</div>
+        </div>
+        <div class="card p-4 opacity-80">
+          <div class="flex items-center justify-between"><span class="font-mono text-xs text-muted-foreground">FXD-2611-0041</span><span data-status="RESOLVED"></span></div>
+          <div class="mt-2 font-semibold">2nd floor printer keeps jamming</div>
+          <button class="btn btn-primary btn-sm mt-3 w-full">Confirm & rate</button>
+        </div>
+      </div>
+      <div class="sticky bottom-0 flex justify-end p-4"><button class="btn btn-primary h-12 rounded-full px-5 shadow-lg"><i data-lucide="plus" class="size-5"></i>New ticket</button></div>
+    </div>
+    <!-- phone 2 -->
+    <div class="w-[375px] overflow-hidden rounded-[2.2rem] border-[10px] border-slate-900 bg-background shadow-lg">
+      <div class="flex h-14 items-center gap-2 border-b bg-card px-3"><button class="btn btn-ghost btn-icon" aria-label="Back"><i data-lucide="arrow-left" class="size-5"></i></button><span class="font-mono text-sm">FXD-2611-0041</span></div>
+      <div class="space-y-4 p-4">
+        <div><span data-status="RESOLVED"></span><h2 class="mt-2 text-xl font-bold">2nd floor printer keeps jamming</h2><p class="mt-1 text-xs text-muted-foreground">Handled by Sarah Kim · Resolved 2 hours ago</p></div>
+        <div class="rounded-lg border border-success/30 bg-success-soft p-3 text-sm"><div class="flex items-center gap-1.5 text-xs font-semibold text-success"><i data-lucide="circle-check" class="size-3.5"></i>Resolution from agent</div><p class="mt-1">Cleaned the printer rollers & switched to 80gsm paper. Test-printed 20 pages.</p></div>
+        <div class="card p-4 text-center">
+          <div class="font-semibold">How did we do?</div>
+          <div class="mt-3 flex justify-center gap-2 text-3xl"><span class="text-[#f79009]">★</span><span class="text-[#f79009]">★</span><span class="text-[#f79009]">★</span><span class="text-[#f79009]">★</span><span class="text-input">★</span></div>
+          <div class="mt-1 text-xs text-muted-foreground">Satisfied</div>
+          <textarea class="input mt-3 h-20 resize-none py-2 text-left" placeholder="Comment (optional)"></textarea>
+          <div class="mt-3 grid grid-cols-2 gap-2"><button class="btn btn-outline btn-sm">Reopen</button><button class="btn btn-primary btn-sm">Close & submit</button></div>
+        </div>
+        <details class="card p-4"><summary class="flex cursor-pointer items-center font-medium">Ticket details<i data-lucide="chevron-down" class="ml-auto size-4"></i></summary></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // ----- mock data (taken from the API seed) -----
+  const CATS = {
+    "Hardware": ["#6366F1", "monitor"], "Software": ["#0EA5E9", "app-window"], "Network & Internet": ["#14B8A6", "wifi"],
+    "Access & Accounts": ["#F59E0B", "key-round"], "Printers & Scanners": ["#EC4899", "printer"], "Email & Collaboration": ["#8B5CF6", "mail"],
+    "ERP / Internal Systems": ["#EF4444", "database"], "New Equipment Request": ["#22C55E", "package-plus"],
+  };
+  const TICKETS = [
+    ["FXD-2612-0031", "Internet is very slow in the warehouse", "Network & Internet", "OPEN", "URGENT", "Marcus Reed", null, "AT_RISK", "52m left", "3 hours ago", 0, 0],
+    ["FXD-2612-0030", "VPN won't connect from home", "Network & Internet", "IN_PROGRESS", "HIGH", "Ryan Brooks", "Ben Carter", "ON_TRACK", "3h 2m left", "5 hours ago", 3, 2],
+    ["FXD-2612-0029", "Reset Windows account password", "Access & Accounts", "WAITING", "MEDIUM", "Grace Liu", "Andre Silva", "ON_TRACK", "18h left", "6 hours ago", 2, 0],
+    ["FXD-2612-0027", "Attendance app crashes on launch", "Software", "IN_PROGRESS", "HIGH", "Isabel Cruz", "Yusuf Rahman", "AT_RISK", "1h 5m left", "7 hours ago", 1, 1],
+    ["FXD-2612-0024", "Laptop request for new hires", "New Equipment Request", "OPEN", "LOW", "Lucas Moore", null, "ON_TRACK", "2d left", "1 day ago", 0, 0],
+    ["FXD-2612-0022", "Scanner not detected on PC", "Printers & Scanners", "WAITING", "LOW", "Tom Fischer", "Sarah Kim", "ON_TRACK", "1d 22h left", "1 day ago", 2, 0],
+    ["FXD-2612-0018", "Outlook not syncing with the server", "Email & Collaboration", "IN_PROGRESS", "LOW", "Fiona Hayes", "Yusuf Rahman", "ON_TRACK", "1d 3h left", "2 days ago", 1, 0],
+    ["FXD-2612-0012", "Several laptop keys not working", "Hardware", "IN_PROGRESS", "MEDIUM", "Olivia Bennett", "Ben Carter", "BREACHED", "Overdue by 2d 1h", "3 days ago", 3, 1],
+    ["FXD-2612-0009", "2nd floor printer keeps jamming", "Printers & Scanners", "OPEN", "HIGH", "Nina Patel", "Sarah Kim", "BREACHED", "Overdue by 3d 20h", "4 days ago", 0, 0],
+    ["FXD-2611-0062", "New hire account not created yet", "Access & Accounts", "IN_PROGRESS", "URGENT", "Henry Walsh", "Andre Silva", "BREACHED", "Overdue by 5d 20h", "6 days ago", 4, 0],
+  ];
+  const AGENTS = [
+    ["Diana Lee", 2, 31, "20.2 hrs", 80.6, "4.1"], ["Sarah Kim", 5, 27, "17.7 hrs", 81.5, "4.0"],
+    ["Ben Carter", 3, 22, "31.6 hrs", 68.2, "3.6"], ["Andre Silva", 4, 20, "26.0 hrs", 80.0, "4.1"], ["Yusuf Rahman", 4, 17, "39.5 hrs", 76.5, "3.5"],
+  ];
+  const USERS = [
+    ["Diana Lee", "admin@fixdesk.test", "ADMIN", "IT", "Just now", true, true],
+    ["Ben Carter", "ben@fixdesk.test", "AGENT", "IT Support", "12 minutes ago", true],
+    ["Sarah Kim", "sarah@fixdesk.test", "AGENT", "IT Support", "1 hour ago", true],
+    ["Emily Clark", "emily@fixdesk.test", "REQUESTER", "Finance", "3 hours ago", true],
+    ["Marcus Reed", "marcus@fixdesk.test", "REQUESTER", "Warehouse", "Yesterday", true],
+    ["Olivia Bennett", "olivia@fixdesk.test", "REQUESTER", "Marketing", "2 days ago", true],
+    ["Jake Morris", "jake@fixdesk.test", "REQUESTER", "Production", "3 months ago", false],
+  ];
+
+  // ----- "components" -----
+  const STATUS = { OPEN: ["Open", "open"], IN_PROGRESS: ["In Progress", "in-progress"], WAITING: ["Waiting", "waiting"], RESOLVED: ["Resolved", "resolved"], CLOSED: ["Closed", "closed"], CANCELLED: ["Cancelled", "cancelled"] };
+  const PRIORITY = { LOW: ["Low", "signal-low", "text-priority-low"], MEDIUM: ["Medium", "signal-medium", "text-priority-medium"], HIGH: ["High", "signal-high", "text-priority-high"], URGENT: ["Urgent", "siren", "text-priority-urgent font-semibold"] };
+  const SLA = { ON_TRACK: ["clock", "text-sla-on-track"], AT_RISK: ["clock-alert", "text-sla-at-risk font-semibold"], BREACHED: ["alarm-clock-off", "text-sla-breached font-semibold"], MET: ["circle-check", "text-sla-met"], "N/A": ["minus", "text-sla-na"] };
+  const ROLE = { ADMIN: ["Admin", "bg-accent text-accent-foreground"], AGENT: ["IT Agent", "bg-status-in-progress-bg text-status-in-progress-fg"], REQUESTER: ["Employee", "bg-muted text-muted-foreground"] };
+  const AVATAR = [["#DCE7FF", "#1D3FBA"], ["#D1FADF", "#027A48"], ["#FEF0C7", "#B54708"], ["#EBE9FE", "#5925DC"], ["#E0F2FE", "#026AA2"], ["#FEE4E2", "#B42318"]];
+
+  const status = (s) => `<span data-status="${s}"></span>`;
+  const prio = (p) => `<span data-priority="${p}"></span>`;
+  const sla = (s, t) => `<span data-sla="${s}" data-text="${t}"></span>`;
+  const av = (n, s = 24) => `<span data-avatar="${n}" data-size="${s}"></span>`;
+  const cat = (n) => `<span data-cat="${n}"></span>`;
+
+  document.getElementById("ticket-rows").innerHTML = TICKETS.map((t) => `
+    <tr class="group cursor-pointer hover:bg-accent/40" tabindex="0">
+      <td class="px-4 py-3 font-mono text-xs font-medium whitespace-nowrap">${t[0]}</td>
+      <td class="max-w-[320px] px-4 py-3"><div class="truncate font-medium group-hover:text-primary">${t[1]}</div><div class="mt-1 flex items-center gap-3">${cat(t[2])}${t[10] ? `<span class="flex items-center gap-1 text-xs text-muted-foreground"><i data-lucide="message-square" class="size-3"></i>${t[10]}</span>` : ""}${t[11] ? `<span class="flex items-center gap-1 text-xs text-muted-foreground"><i data-lucide="paperclip" class="size-3"></i>${t[11]}</span>` : ""}</div></td>
+      <td class="px-4 py-3">${status(t[3])}</td>
+      <td class="px-4 py-3 whitespace-nowrap">${prio(t[4])}</td>
+      <td class="hidden px-4 py-3 2xl:table-cell"><div class="flex items-center gap-2 whitespace-nowrap">${av(t[5])}${t[5]}</div></td>
+      <td class="px-4 py-3 whitespace-nowrap">${t[6] ? `<div class="flex items-center gap-2">${av(t[6])}${t[6]}</div>` : `<span class="text-muted-foreground italic">Unassigned</span>`}</td>
+      <td class="px-4 py-3 whitespace-nowrap">${sla(t[7], t[8])}</td>
+      <td class="px-4 py-3 whitespace-nowrap text-muted-foreground" title="Dec 5, 2026, 9:40 AM">${t[9]}</td>
+    </tr>`).join("");
+
+  const catData = [["Printers & Scanners", 25], ["Network & Internet", 23], ["ERP / Internal Systems", 21], ["Hardware", 20], ["Access & Accounts", 17], ["New Equipment Request", 17], ["Software", 14], ["Email & Collaboration", 13]];
+  document.getElementById("cat-bars").innerHTML = catData.map(([n, c]) => `
+    <div class="grid grid-cols-[180px_1fr_32px] items-center gap-3 text-sm"><span class="truncate text-muted-foreground">${n}</span><div class="h-6 rounded bg-muted/60"><div class="h-full rounded" style="width:${(c / 25) * 100}%;background:${CATS[n][0]}"></div></div><span class="text-right font-semibold tabular">${c}</span></div>`).join("");
+
+  document.getElementById("agent-rows").innerHTML = AGENTS.map(([n, a, r, h, s, rt]) => {
+    const col = s >= 85 ? "bg-success" : s >= 70 ? "bg-warning" : "bg-destructive";
+    const txt = s >= 85 ? "text-success" : s >= 70 ? "text-warning" : "text-destructive";
+    return `<tr class="hover:bg-accent/30"><td class="px-5 py-3"><div class="flex items-center gap-3">${av(n, 32)}<span class="font-medium">${n}</span></div></td><td class="px-5 py-3 text-right tabular">${a}</td><td class="px-5 py-3 text-right font-semibold tabular">${r}</td><td class="px-5 py-3 text-right tabular text-muted-foreground">${h}</td><td class="px-5 py-3"><div class="flex items-center gap-3"><div class="h-1.5 w-28 rounded-full bg-muted"><div class="h-full rounded-full ${col}" style="width:${s}%"></div></div><span class="font-medium tabular ${txt}">${s.toFixed(1)}%</span></div></td><td class="px-5 py-3 text-right"><span class="text-[#f79009]">★</span> <span class="font-medium tabular">${rt}</span></td></tr>`;
+  }).join("");
+
+  document.getElementById("user-rows").innerHTML = USERS.map(([n, e, r, d, l, act, me]) => `
+    <tr class="hover:bg-accent/30 ${act ? "" : "opacity-60"}">
+      <td class="px-4 py-3"><div class="flex items-center gap-3">${av(n, 36)}<div class="leading-tight"><div class="font-medium">${n} ${me ? `<span class="ml-1 text-xs text-muted-foreground">(you)</span>` : ""}</div><div class="text-xs text-muted-foreground">${e}</div></div></div></td>
+      <td class="px-4 py-3"><span class="rounded px-1.5 py-0.5 text-[11px] font-semibold ${ROLE[r][1]}">${ROLE[r][0]}</span></td>
+      <td class="px-4 py-3 text-muted-foreground">${d}</td>
+      <td class="px-4 py-3 text-muted-foreground">${l}</td>
+      <td class="px-4 py-3"><span title="${me ? "You can't change your own account" : ""}" class="relative inline-flex h-5 w-9 items-center rounded-full ${act ? "bg-primary" : "bg-input"} ${me ? "cursor-not-allowed opacity-50" : ""}"><span class="absolute size-4 rounded-full bg-white shadow ${act ? "left-[18px]" : "left-0.5"}"></span></span></td>
+      <td class="px-4 py-3 text-right"><button class="btn btn-ghost btn-icon size-8" aria-label="Actions"><i data-lucide="ellipsis" class="size-4"></i></button></td>
+    </tr>`).join("");
+
+  const cols = [["OPEN", TICKETS.filter((t) => t[3] === "OPEN")], ["IN_PROGRESS", TICKETS.filter((t) => t[3] === "IN_PROGRESS")], ["WAITING", TICKETS.filter((t) => t[3] === "WAITING")], ["RESOLVED", [["FXD-2611-0041", "2nd floor printer keeps jamming", "Printers & Scanners", "RESOLVED", "MEDIUM", "Nina Patel", "Sarah Kim", "MET", "Met"]]]];
+  document.getElementById("board").innerHTML = cols.map(([s, items], ci) => `
+    <div class="min-w-[280px] rounded-lg bg-muted/60 p-3 ${ci === 2 ? "ring-2 ring-primary/40 ring-dashed bg-accent/50" : ""}">
+      <div class="mb-3 flex items-center gap-2 px-1"><span class="size-2 rounded-full bg-status-${STATUS[s][1]}-dot"></span><span class="font-semibold">${STATUS[s][0]}</span><span class="rounded-full bg-card px-2 text-xs text-muted-foreground">${items.length}</span></div>
+      <div class="space-y-2.5">${items.map((t, i) => `
+        <div class="card cursor-grab p-3.5 ${ci === 1 && i === 0 ? "rotate-2 shadow-lg ring-2 ring-primary" : ""}">
+          <div class="flex items-center justify-between"><span class="font-mono text-[11px] text-muted-foreground">${t[0]}</span>${prio(t[4])}</div>
+          <div class="mt-1.5 font-medium leading-snug">${t[1]}</div>
+          <div class="mt-2">${cat(t[2])}</div>
+          <div class="mt-3 flex items-center justify-between border-t pt-2.5 text-xs">${sla(t[7], t[8])}${t[6] ? av(t[6], 24) : `<span class="flex size-6 items-center justify-center rounded-full border border-dashed text-muted-foreground"><i data-lucide="user-plus" class="size-3"></i></span>`}</div>
+        </div>`).join("")}
+        ${ci === 2 ? `<div class="rounded-lg border-2 border-dashed border-primary/50 py-6 text-center text-xs font-medium text-primary">Drop here · note required</div>` : ""}
+      </div>
+    </div>`).join("");
+
+  const brand = ["#EEF4FF", "#DCE7FF", "#BCD0FF", "#8EB0FF", "#5C87FA", "#3866F2", "#2450E0", "#1D3FBA", "#1E3796", "#1F3377", "#172048"];
+  const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+  document.getElementById("brand-scale").innerHTML = brand.map((c, i) => `<div class="flex h-14 flex-1 items-end p-1.5 text-[10px] font-semibold ${i < 5 ? "text-[#1D3FBA]" : "text-white"}" style="background:${c}">${steps[i]}</div>`).join("");
+
+  function hydrate(root = document) {
+    root.querySelectorAll("[data-status]").forEach((el) => {
+      const [l, k] = STATUS[el.dataset.status];
+      el.className = `inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap bg-status-${k}-bg text-status-${k}-fg`;
+      el.innerHTML = `<span class="size-1.5 rounded-full bg-status-${k}-dot"></span>${l}`;
+    });
+    root.querySelectorAll("[data-priority]").forEach((el) => {
+      const [l, i, c] = PRIORITY[el.dataset.priority];
+      el.className = `inline-flex items-center gap-1.5 text-sm ${c}`;
+      el.innerHTML = `<i data-lucide="${i}" class="size-4"></i><span>${l}</span>`;
+    });
+    root.querySelectorAll("[data-sla]").forEach((el) => {
+      const [i, c] = SLA[el.dataset.sla];
+      el.className = `inline-flex items-center gap-1.5 text-xs ${c}`;
+      el.innerHTML = `<i data-lucide="${i}" class="size-3.5"></i>${el.dataset.text}`;
+    });
+    root.querySelectorAll("[data-cat]").forEach((el) => {
+      const [c, i] = CATS[el.dataset.cat];
+      el.innerHTML = el.dataset.style === "icon"
+        ? `<span class="inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium" style="background:${c}1f;color:${c}"><i data-lucide="${i}" class="size-4"></i>${el.dataset.cat}</span>`
+        : `<span class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span class="size-2 rounded-full" style="background:${c}"></span>${el.dataset.cat}</span>`;
+    });
+    root.querySelectorAll("[data-avatar]").forEach((el) => {
+      const n = el.dataset.avatar, s = Number(el.dataset.size || 32);
+      let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const [bg, fg] = AVATAR[h % AVATAR.length];
+      const ini = n.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+      el.title = n;
+      el.className = (el.className || "") + " inline-flex shrink-0 items-center justify-center rounded-full font-semibold";
+      Object.assign(el.style, { width: s + "px", height: s + "px", background: bg, color: fg, fontSize: Math.round(s * 0.38) + "px" });
+      el.textContent = ini;
+    });
+    lucide.createIcons();
+  }
+  hydrate();
+
+  // ----- mockup navigation -----
+  const shell = document.getElementById("app-shell");
+  function go(name) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.dataset.screen === name));
+    document.querySelectorAll(".mock-tab").forEach((b) => b.classList.toggle("bg-white/15", b.dataset.go === name));
+    const sec = document.querySelector(`[data-screen="${name}"]`);
+    const inShell = shell.contains(sec);
+    shell.style.display = inShell ? "flex" : "none";
+    if (inShell) {
+      document.querySelectorAll(".nav-item").forEach((n) => n.classList.toggle("active", n.dataset.menu === sec.dataset.menu));
+      const crumbs = sec.dataset.crumb.split("|");
+      document.getElementById("breadcrumb").innerHTML = crumbs.map((c, i) => i === crumbs.length - 1
+        ? `<span class="truncate font-medium text-foreground ${c.startsWith("FXD") ? "font-mono" : ""}">${c}</span>`
+        : `<a class="hover:text-foreground" href="#">${c}</a><i data-lucide="chevron-right" class="size-3.5"></i>`).join("");
+      lucide.createIcons();
+    }
+    history.replaceState(null, "", "#" + name);
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
+  function toggleTheme() { document.documentElement.classList.toggle("dark"); }
+  document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
+  window.addEventListener("hashchange", () => go(location.hash.slice(1)));
+  go(location.hash.slice(1) || "dashboard");
+</script>
+</body>
+</html>

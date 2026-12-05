@@ -1,0 +1,164 @@
+// =============================================================
+//  FixDesk — Database schema
+//  SQLite (zero-config). Enums are stored as String and
+//  validated in the API layer (see src/lib/constants.ts).
+// =============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// System user. role: ADMIN | AGENT | REQUESTER
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("REQUESTER")
+  department   String?
+  phone        String?
+  avatarUrl    String?
+  isActive     Boolean  @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  requestedTickets Ticket[]         @relation("TicketRequester")
+  assignedTickets  Ticket[]         @relation("TicketAssignee")
+  comments         Comment[]
+  attachments      Attachment[]
+  activities       TicketActivity[]
+  notifications    Notification[]
+  refreshTokens    RefreshToken[]
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// Ticket category (Hardware, Network, Accounts, ...)
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  color       String   @default("#6366F1")
+  icon        String   @default("tag")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tickets Ticket[]
+}
+
+/// status: OPEN | IN_PROGRESS | WAITING | RESOLVED | CLOSED | CANCELLED
+/// priority: LOW | MEDIUM | HIGH | URGENT
+model Ticket {
+  id              String    @id @default(cuid())
+  code            String    @unique
+  title           String
+  description     String
+  status          String    @default("OPEN")
+  priority        String    @default("MEDIUM")
+  /// Priority weight (LOW=1 .. URGENT=4), internal, used for sorting
+  priorityRank    Int       @default(2)
+  categoryId      String
+  category        Category  @relation(fields: [categoryId], references: [id])
+  requesterId     String
+  requester       User      @relation("TicketRequester", fields: [requesterId], references: [id])
+  assigneeId      String?
+  assignee        User?     @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  dueAt           DateTime
+  firstResponseAt DateTime?
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  rating          Int?
+  ratingComment   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  comments    Comment[]
+  attachments Attachment[]
+  activities  TicketActivity[]
+  notifications Notification[]
+
+  @@index([status])
+  @@index([priority])
+  @@index([requesterId])
+  @@index([assigneeId])
+  @@index([createdAt])
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  ticketId   String
+  ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id])
+  body       String
+  isInternal Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([ticketId])
+}
+
+model Attachment {
+  id         String   @id @default(cuid())
+  ticketId   String
+  ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  uploaderId String
+  uploader   User     @relation(fields: [uploaderId], references: [id])
+  fileName   String
+  storedName String   @unique
+  mimeType   String
+  size       Int
+  createdAt  DateTime @default(now())
+
+  @@index([ticketId])
+}
+
+/// type: CREATED | UPDATED | STATUS_CHANGED | PRIORITY_CHANGED | ASSIGNED | COMMENTED | ATTACHMENT_ADDED | RATED
+model TicketActivity {
+  id        String   @id @default(cuid())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id])
+  type      String
+  fromValue String?
+  toValue   String?
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([ticketId])
+}
+
+/// type: TICKET_CREATED | TICKET_ASSIGNED | STATUS_CHANGED | NEW_COMMENT | SLA_WARNING
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ticketId  String?
+  ticket    Ticket?  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+}
