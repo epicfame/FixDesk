@@ -1,0 +1,282 @@
+/* =====================================================================
+   FixDesk Design Tokens — Tailwind CSS v4 + shadcn/ui
+   How to use: COPY the entire contents of this file into `app/globals.css`
+   of your Next.js project (replacing the create-next-app / shadcn init default).
+
+   Variable names follow the shadcn/ui convention (background, primary, muted,
+   etc.) so shadcn components pick up the FixDesk colors automatically.
+   Extra FixDesk-specific tokens: status-*, priority-*, sla-*, success,
+   warning, info.
+
+   Fonts are loaded via next/font (see docs/04-design-system.md), which
+   sets the --font-jakarta & --font-jetbrains variables.
+   ===================================================================== */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ---------------------------------------------------------------------
+   1. Raw tokens (light)
+   --------------------------------------------------------------------- */
+:root {
+  --radius: 0.75rem; /* 12px = radius-lg */
+
+  /* Surface */
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+
+  /* Brand */
+  --primary: #2450e0;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #eef4ff;
+  --accent-foreground: #1d3fba;
+
+  /* Feedback */
+  --destructive: #d92d20;
+  --destructive-foreground: #ffffff;
+  --success: #039855;
+  --success-foreground: #ffffff;
+  --success-soft: #ecfdf3;
+  --warning: #dc6803;
+  --warning-foreground: #ffffff;
+  --warning-soft: #fffaeb;
+  --info: #0086c9;
+  --info-foreground: #ffffff;
+  --info-soft: #f0f9ff;
+  --danger-soft: #fef3f2;
+
+  /* Form & lines */
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #3866f2;
+
+  /* Sidebar (navy, same in light & dark) */
+  --sidebar: #0f1b3d;
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-primary: #5c87fa;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgb(255 255 255 / 0.07);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.08);
+  --sidebar-ring: #5c87fa;
+
+  /* Chart (Recharts) */
+  --chart-1: #2450e0;
+  --chart-2: #12b76a;
+  --chart-3: #f79009;
+  --chart-4: #7a5af8;
+  --chart-5: #0ba5ec;
+
+  /* Ticket status: bg / fg / dot */
+  --status-open-bg: #f0f9ff;
+  --status-open-fg: #026aa2;
+  --status-open-dot: #0ba5ec;
+  --status-in-progress-bg: #f4f3ff;
+  --status-in-progress-fg: #5925dc;
+  --status-in-progress-dot: #7a5af8;
+  --status-waiting-bg: #fffaeb;
+  --status-waiting-fg: #b54708;
+  --status-waiting-dot: #f79009;
+  --status-resolved-bg: #ecfdf3;
+  --status-resolved-fg: #027a48;
+  --status-resolved-dot: #12b76a;
+  --status-closed-bg: #f1f5f9;
+  --status-closed-fg: #475569;
+  --status-closed-dot: #94a3b8;
+  --status-cancelled-bg: #fef3f2;
+  --status-cancelled-fg: #b42318;
+  --status-cancelled-dot: #f04438;
+
+  /* Priority */
+  --priority-low: #94a3b8;
+  --priority-medium: #0ba5ec;
+  --priority-high: #f79009;
+  --priority-urgent: #d92d20;
+
+  /* SLA */
+  --sla-on-track: #039855;
+  --sla-at-risk: #dc6803;
+  --sla-breached: #d92d20;
+  --sla-met: #039855;
+  --sla-na: #94a3b8;
+}
+
+/* ---------------------------------------------------------------------
+   2. Raw tokens (dark) — active when <html class="dark"> (next-themes)
+   --------------------------------------------------------------------- */
+.dark {
+  --background: #0b1120;
+  --foreground: #e2e8f0;
+  --card: #111827;
+  --card-foreground: #e2e8f0;
+  --popover: #111827;
+  --popover-foreground: #e2e8f0;
+
+  --primary: #5c87fa;
+  --primary-foreground: #0b1120;
+  --secondary: #1e293b;
+  --secondary-foreground: #e2e8f0;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #1a2547;
+  --accent-foreground: #bcd0ff;
+
+  --destructive: #f04438;
+  --destructive-foreground: #ffffff;
+  --success: #12b76a;
+  --success-soft: rgb(18 183 106 / 0.12);
+  --warning: #f79009;
+  --warning-soft: rgb(247 144 9 / 0.12);
+  --info: #0ba5ec;
+  --info-soft: rgb(11 165 236 / 0.12);
+  --danger-soft: rgb(240 68 56 / 0.12);
+
+  --border: #1f2a3d;
+  --input: #334155;
+  --ring: #5c87fa;
+
+  --sidebar: #0a1022;
+
+  --chart-1: #5c87fa;
+
+  --status-open-bg: rgb(11 165 236 / 0.14);
+  --status-open-fg: #7cd4fd;
+  --status-in-progress-bg: rgb(122 90 248 / 0.16);
+  --status-in-progress-fg: #bdb4fe;
+  --status-waiting-bg: rgb(247 144 9 / 0.14);
+  --status-waiting-fg: #fec84b;
+  --status-resolved-bg: rgb(18 183 106 / 0.14);
+  --status-resolved-fg: #6ce9a6;
+  --status-closed-bg: rgb(148 163 184 / 0.14);
+  --status-closed-fg: #cbd5e1;
+  --status-cancelled-bg: rgb(240 68 56 / 0.14);
+  --status-cancelled-fg: #fda29b;
+
+  --priority-low: #64748b;
+  --sla-on-track: #32d583;
+  --sla-at-risk: #fdb022;
+  --sla-breached: #f97066;
+  --sla-met: #32d583;
+}
+
+/* ---------------------------------------------------------------------
+   3. Map to Tailwind utilities  (bg-primary, text-status-open-fg, etc.)
+   --------------------------------------------------------------------- */
+@theme inline {
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-sm: calc(var(--radius) - 6px); /* 6px */
+  --radius-md: calc(var(--radius) - 4px); /* 8px */
+  --radius-lg: var(--radius); /* 12px */
+  --radius-xl: calc(var(--radius) + 4px); /* 16px */
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-status-open-bg: var(--status-open-bg);
+  --color-status-open-fg: var(--status-open-fg);
+  --color-status-open-dot: var(--status-open-dot);
+  --color-status-in-progress-bg: var(--status-in-progress-bg);
+  --color-status-in-progress-fg: var(--status-in-progress-fg);
+  --color-status-in-progress-dot: var(--status-in-progress-dot);
+  --color-status-waiting-bg: var(--status-waiting-bg);
+  --color-status-waiting-fg: var(--status-waiting-fg);
+  --color-status-waiting-dot: var(--status-waiting-dot);
+  --color-status-resolved-bg: var(--status-resolved-bg);
+  --color-status-resolved-fg: var(--status-resolved-fg);
+  --color-status-resolved-dot: var(--status-resolved-dot);
+  --color-status-closed-bg: var(--status-closed-bg);
+  --color-status-closed-fg: var(--status-closed-fg);
+  --color-status-closed-dot: var(--status-closed-dot);
+  --color-status-cancelled-bg: var(--status-cancelled-bg);
+  --color-status-cancelled-fg: var(--status-cancelled-fg);
+  --color-status-cancelled-dot: var(--status-cancelled-dot);
+
+  --color-priority-low: var(--priority-low);
+  --color-priority-medium: var(--priority-medium);
+  --color-priority-high: var(--priority-high);
+  --color-priority-urgent: var(--priority-urgent);
+
+  --color-sla-on-track: var(--sla-on-track);
+  --color-sla-at-risk: var(--sla-at-risk);
+  --color-sla-breached: var(--sla-breached);
+  --color-sla-met: var(--sla-met);
+  --color-sla-na: var(--sla-na);
+
+  --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.08), 0 1px 2px -1px rgb(15 23 42 / 0.06);
+  --shadow-md: 0 4px 8px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04);
+  --shadow-lg: 0 12px 24px -6px rgb(15 23 42 / 0.12), 0 4px 8px -4px rgb(15 23 42 / 0.06);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ---------------------------------------------------------------------
+   4. Base
+   --------------------------------------------------------------------- */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-sm antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  /* Aligned numbers in tables & KPIs */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
